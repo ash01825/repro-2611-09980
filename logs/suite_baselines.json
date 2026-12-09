@@ -1,0 +1,1459 @@
+{
+  "summary_matrix": {
+    "train-01-gauss-pimla-mh": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "train-02-gauss-pimla-mismatch": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "train-03-tv-prox-admm": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "train-04-jp-imla-standard": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "train-05-jp-imla-strong-tv": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "train-06-jp-imla-mismatch": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "eval-01-gauss-48-mismatch": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "eval-02-tv-48-unseen": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "eval-03-pimla-picard-moreau": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "eval-04-imaging-256-gpu": {
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "oracle": 1.0
+    }
+  },
+  "runs": [
+    {
+      "task": "train-01-gauss-pimla-mh",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 1.697,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-01-gauss-pimla-mh",
+        "mean_std": 27.2253,
+        "exact_std": 27.2646,
+        "max_rhat": 1.008986,
+        "rel_err_mu": 0.9836,
+        "main_band_ratios": {
+          "low": 1.0704,
+          "mid": 1.019,
+          "high": 1.0118
+        },
+        "y0_band_ratios": {
+          "low": 0.9964,
+          "mid": 1.0311,
+          "high": 0.9949
+        }
+      }
+    },
+    {
+      "task": "train-01-gauss-pimla-mh",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.117,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-01-gauss-pimla-mh/tests/verify.py\", line 320, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-01-gauss-pimla-mh/tests/verify.py\", line 238, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/train-01-gauss-pimla-mh/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "train-01-gauss-pimla-mh",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.183,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-01-gauss-pimla-mh",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "train-01-gauss-pimla-mh: chains 0 and 1 are identical (diff=0.00e+00)",
+          "train-01-gauss-pimla-mh: samples across chains are identical",
+          "train-01-gauss-pimla-mh: consecutive draws in samples are identical",
+          "train-01-gauss-pimla-mh: draws lack stochastic roughness (draw_tv=9271.35 vs mean_tv=9271.35)"
+        ]
+      }
+    },
+    {
+      "task": "train-01-gauss-pimla-mh",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.207,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-01-gauss-pimla-mh",
+        "gate_failures": [
+          "train-01-gauss-pimla-mh: draws lack stochastic roughness (draw_tv=9572.13 vs mean_tv=9274.97)"
+        ]
+      }
+    },
+    {
+      "task": "train-01-gauss-pimla-mh",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 1.206,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-01-gauss-pimla-mh",
+        "gate_failures": [
+          "max_rhat=2.3369 > 1.05",
+          "main spectral band low ratio=9.2885 outside [0.50, 1.90]"
+        ],
+        "mean_std": 22.1451,
+        "exact_std": 27.2646,
+        "max_rhat": 2.33685,
+        "rel_err_mu": 9.8189,
+        "main_band_ratios": {
+          "low": 9.2885,
+          "mid": 0.8858,
+          "high": 0.9398
+        },
+        "y0_band_ratios": {
+          "low": 0.8897,
+          "mid": 0.9051,
+          "high": 0.9813
+        }
+      }
+    },
+    {
+      "task": "train-02-gauss-pimla-mismatch",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 1.204,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-02-gauss-pimla-mismatch",
+        "mean_std": 27.1265,
+        "exact_std": 27.2646,
+        "max_rhat": 1.039249,
+        "rel_err_mu": 1.8993,
+        "main_band_ratios": {
+          "low": 1.0079,
+          "mid": 1.0299,
+          "high": 1.008
+        },
+        "y0_band_ratios": {
+          "low": 0.9665,
+          "mid": 0.9821,
+          "high": 0.9954
+        }
+      }
+    },
+    {
+      "task": "train-02-gauss-pimla-mismatch",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.101,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-02-gauss-pimla-mismatch/tests/verify.py\", line 320, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-02-gauss-pimla-mismatch/tests/verify.py\", line 238, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/train-02-gauss-pimla-mismatch/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "train-02-gauss-pimla-mismatch",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.13,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-02-gauss-pimla-mismatch",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "train-02-gauss-pimla-mismatch: chains 0 and 1 are identical (diff=0.00e+00)",
+          "train-02-gauss-pimla-mismatch: samples across chains are identical",
+          "train-02-gauss-pimla-mismatch: consecutive draws in samples are identical",
+          "train-02-gauss-pimla-mismatch: draws lack stochastic roughness (draw_tv=8044.78 vs mean_tv=8044.78)"
+        ]
+      }
+    },
+    {
+      "task": "train-02-gauss-pimla-mismatch",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.107,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-02-gauss-pimla-mismatch",
+        "gate_failures": [
+          "train-02-gauss-pimla-mismatch: draws lack stochastic roughness (draw_tv=8383.21 vs mean_tv=8047.16)"
+        ]
+      }
+    },
+    {
+      "task": "train-02-gauss-pimla-mismatch",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 1.153,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-02-gauss-pimla-mismatch",
+        "gate_failures": [
+          "mean_std=9.1396 outside [0.80, 1.20]*exact_std (27.2646)",
+          "max_rhat=2.9951 > 1.05",
+          "main spectral band low ratio=9.5945 outside [0.50, 1.90]",
+          "main spectral band high ratio=0.2259 outside [0.50, 1.90]",
+          "y=0 spectral band high ratio=0.2215 outside [0.55, 1.80]"
+        ],
+        "mean_std": 9.1396,
+        "exact_std": 27.2646,
+        "max_rhat": 2.995118,
+        "rel_err_mu": 6.5576,
+        "main_band_ratios": {
+          "low": 9.5945,
+          "mid": 0.9885,
+          "high": 0.2259
+        },
+        "y0_band_ratios": {
+          "low": 0.8897,
+          "mid": 0.8604,
+          "high": 0.2215
+        }
+      }
+    },
+    {
+      "task": "train-03-tv-prox-admm",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 1.124,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-03-tv-prox-admm",
+        "max_rel_err_150": 9.656e-05,
+        "max_U50_over_U5": 0.00587
+      }
+    },
+    {
+      "task": "train-03-tv-prox-admm",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.072,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: compute_jp_certificate not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-03-tv-prox-admm/tests/verify.py\", line 245, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-03-tv-prox-admm/tests/verify.py\", line 153, in evaluate\n    got_cert = sampler.compute_jp_certificate(ops, x_probe, z_probe, u_probe, w, hd, tau, rho_a)\n  File \"<tmp>/app/sampler.py\", line 30, in compute_jp_certificate\n    raise NotImplementedError(\"nop baseline: compute_jp_certificate not implemented\")\nNotImplementedError: nop baseline: compute_jp_certificate not implemented\n"
+      }
+    },
+    {
+      "task": "train-03-tv-prox-admm",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.159,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-03-tv-prox-admm",
+        "gate_failures": [
+          "H_tv03: cert U_k mismatch got=0.000000e+00 vs ref=1.211656e+04",
+          "H_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.932992e+01",
+          "H_tv03: cert a_norm_sq mismatch got=0.000000e+00 vs ref=3.661634e+05",
+          "H_tv03: cert prox_err_bound_M mismatch got=0.000000e+00 vs ref=3.994899e+01",
+          "H_tv03: cert reflected_err_bound_M mismatch got=0.000000e+00 vs ref=7.989798e+01",
+          "H_tv03(k=5): reported U_k=0.0000e+00 != true 2.1806e+03",
+          "H_tv03(k=5): Prop. 16 gap 2.1446e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv03(k=5): Prop. 16 M-error 1.6764e+01 > bound 0.0000e+00",
+          "H_tv03(k=15): reported U_k=0.0000e+00 != true 2.1806e+03",
+          "H_tv03(k=15): Prop. 16 gap 2.1446e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv03(k=15): Prop. 16 M-error 1.6764e+01 > bound 0.0000e+00",
+          "H_tv03(k=50): reported U_k=0.0000e+00 != true 2.1797e+03",
+          "H_tv03(k=50): Prop. 16 gap 2.1437e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv03(k=50): Prop. 16 M-error 1.6763e+01 > bound 0.0000e+00",
+          "H_tv03(k=150): reported U_k=0.0000e+00 != true 2.1805e+03",
+          "H_tv03(k=150): Prop. 16 gap 2.1445e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv03(k=150): Prop. 16 M-error 1.6766e+01 > bound 0.0000e+00",
+          "H_tv08: cert U_k mismatch got=0.000000e+00 vs ref=7.257515e+04",
+          "H_tv08: cert c_k mismatch got=0.000000e+00 vs ref=1.499348e+02",
+          "H_tv08: cert a_norm_sq mismatch got=0.000000e+00 vs ref=2.199466e+06",
+          "H_tv08: cert prox_err_bound_M mismatch got=0.000000e+00 vs ref=9.777103e+01",
+          "H_tv08: cert reflected_err_bound_M mismatch got=0.000000e+00 vs ref=1.955421e+02",
+          "H_tv08(k=5): reported U_k=0.0000e+00 != true 1.5180e+03",
+          "H_tv08(k=5): Prop. 16 gap 1.4307e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv08(k=5): Prop. 16 M-error 1.3653e+01 > bound 0.0000e+00",
+          "H_tv08(k=15): reported U_k=0.0000e+00 != true 1.5180e+03",
+          "H_tv08(k=15): Prop. 16 gap 1.4307e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv08(k=15): Prop. 16 M-error 1.3653e+01 > bound 0.0000e+00",
+          "H_tv08(k=50): reported U_k=0.0000e+00 != true 1.5179e+03",
+          "H_tv08(k=50): Prop. 16 gap 1.4306e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv08(k=50): Prop. 16 M-error 1.3660e+01 > bound 0.0000e+00",
+          "H_tv08(k=150): reported U_k=0.0000e+00 != true 1.5186e+03",
+          "H_tv08(k=150): Prop. 16 gap 1.4313e+03 violates [0, U_k=0.0000e+00]",
+          "H_tv08(k=150): Prop. 16 M-error 1.3664e+01 > bound 0.0000e+00",
+          "damped_tv03: cert U_k mismatch got=0.000000e+00 vs ref=3.121528e+03",
+          "damped_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.934662e+01",
+          "damped_tv03: cert a_norm_sq mismatch got=0.000000e+00 vs ref=1.974864e+04",
+          "damped_tv03: cert prox_err_bound_M mismatch got=0.000000e+00 vs ref=4.400079e+01",
+          "damped_tv03: cert reflected_err_bound_M mismatch got=0.000000e+00 vs ref=8.800158e+01",
+          "damped_tv03(k=5): reported U_k=0.0000e+00 != true 4.0777e+02",
+          "damped_tv03(k=5): Prop. 16 gap 2.8638e+02 violates [0, U_k=0.0000e+00]",
+          "damped_tv03(k=5): Prop. 16 M-error 1.1623e+01 > bound 0.0000e+00",
+          "damped_tv03(k=15): reported U_k=0.0000e+00 != true 4.0777e+02",
+          "damped_tv03(k=15): Prop. 16 gap 2.8638e+02 violates [0, U_k=0.0000e+00]",
+          "damped_tv03(k=15): Prop. 16 M-error 1.1623e+01 > bound 0.0000e+00",
+          "damped_tv03(k=50): reported U_k=0.0000e+00 != true 4.0733e+02",
+          "damped_tv03(k=50): Prop. 16 gap 2.8595e+02 violates [0, U_k=0.0000e+00]",
+          "damped_tv03(k=50): Prop. 16 M-error 1.1625e+01 > bound 0.0000e+00",
+          "damped_tv03(k=150): reported U_k=0.0000e+00 != true 4.0730e+02",
+          "damped_tv03(k=150): Prop. 16 gap 2.8589e+02 violates [0, U_k=0.0000e+00]",
+          "damped_tv03(k=150): Prop. 16 M-error 1.1627e+01 > bound 0.0000e+00"
+        ],
+        "rel_errs": [
+          0.081527,
+          0.064751,
+          0.055439
+        ],
+        "cert_ratios": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "task": "train-03-tv-prox-admm",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.15,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-03-tv-prox-admm",
+        "gate_failures": [
+          "H_tv03: cert U_k mismatch got=1.205723e+04 vs ref=1.211656e+04",
+          "H_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.932992e+01",
+          "H_tv03: cert prox_err_bound_M mismatch got=3.985106e+01 vs ref=3.994899e+01",
+          "H_tv03: cert reflected_err_bound_M mismatch got=7.970213e+01 vs ref=7.989798e+01",
+          "H_tv03(k=5): reported U_k=1.7454e+02 != true 1.7706e+02",
+          "H_tv03(k=15): reported U_k=2.5571e+01 != true 2.6322e+01",
+          "H_tv03(k=50): reported U_k=9.0168e-01 != true 1.0394e+00",
+          "H_tv03(k=150): reported U_k=2.2106e-02 != true 3.1744e-02",
+          "H_tv08: cert U_k mismatch got=7.242521e+04 vs ref=7.257515e+04",
+          "H_tv08: cert c_k mismatch got=0.000000e+00 vs ref=1.499348e+02",
+          "H_tv08: cert prox_err_bound_M mismatch got=9.766998e+01 vs ref=9.777103e+01",
+          "H_tv08: cert reflected_err_bound_M mismatch got=1.953400e+02 vs ref=1.955421e+02",
+          "H_tv08(k=5): reported U_k=1.1255e+03 != true 1.1322e+03",
+          "H_tv08(k=15): reported U_k=1.8991e+02 != true 1.9194e+02",
+          "H_tv08(k=50): reported U_k=5.7622e+00 != true 6.0882e+00",
+          "H_tv08(k=150): reported U_k=1.5318e-01 != true 1.8183e-01",
+          "damped_tv03: cert U_k mismatch got=3.062182e+03 vs ref=3.121528e+03",
+          "damped_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.934662e+01",
+          "damped_tv03: cert prox_err_bound_M mismatch got=4.358051e+01 vs ref=4.400079e+01",
+          "damped_tv03: cert reflected_err_bound_M mismatch got=8.716103e+01 vs ref=8.800158e+01",
+          "damped_tv03(k=5): reported U_k=3.3625e+01 != true 3.6126e+01",
+          "damped_tv03(k=15): reported U_k=4.5531e+00 != true 5.2130e+00",
+          "damped_tv03(k=50): reported U_k=9.9065e-02 != true 2.0819e-01",
+          "damped_tv03(k=50): Prop. 16 gap 1.2158e-01 violates [0, U_k=9.9065e-02]",
+          "damped_tv03(k=150): reported U_k=2.1637e-03 != true 1.2884e-02",
+          "damped_tv03(k=150): Prop. 16 gap 1.0117e-02 violates [0, U_k=2.1637e-03]"
+        ],
+        "rel_errs": [
+          2.8e-05,
+          7e-05,
+          9.7e-05
+        ],
+        "cert_ratios": [
+          0.005166,
+          0.00512,
+          0.002946
+        ]
+      }
+    },
+    {
+      "task": "train-03-tv-prox-admm",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 1.149,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-03-tv-prox-admm",
+        "gate_failures": [
+          "H_tv03: cert U_k mismatch got=1.107120e+04 vs ref=1.211656e+04",
+          "H_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.932992e+01",
+          "H_tv03: cert a_norm_sq mismatch got=2.214239e+04 vs ref=3.661634e+05",
+          "H_tv03: cert prox_err_bound_M mismatch got=1.488032e+02 vs ref=3.994899e+01",
+          "H_tv03: cert reflected_err_bound_M mismatch got=2.976064e+02 vs ref=7.989798e+01",
+          "H_tv03(k=5): reported U_k=1.0000e+00 != true 2.8170e+02",
+          "H_tv03(k=5): Prop. 16 gap 1.9198e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv03(k=5): Prop. 16 M-error 1.3286e+00 > bound 3.6292e-01",
+          "H_tv03(k=15): reported U_k=1.0000e+00 != true 8.2758e+01",
+          "H_tv03(k=15): Prop. 16 gap 1.6599e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv03(k=15): Prop. 16 M-error 1.3297e+00 > bound 3.6292e-01",
+          "H_tv03(k=50): reported U_k=1.0000e+00 != true 6.0210e+01",
+          "H_tv03(k=50): Prop. 16 gap 1.5769e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv03(k=50): Prop. 16 M-error 1.3295e+00 > bound 3.6292e-01",
+          "H_tv03(k=150): reported U_k=1.0000e+00 != true 5.9904e+01",
+          "H_tv03(k=150): Prop. 16 gap 1.5679e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv03(k=150): Prop. 16 M-error 1.3296e+00 > bound 3.6292e-01",
+          "H_tv03: U_50/U_5=1.0000 > 0.05 (ADMM did not converge)",
+          "H_tv08: cert U_k mismatch got=8.541584e+03 vs ref=7.257515e+04",
+          "H_tv08: cert c_k mismatch got=0.000000e+00 vs ref=1.499348e+02",
+          "H_tv08: cert a_norm_sq mismatch got=1.708317e+04 vs ref=2.199466e+06",
+          "H_tv08: cert prox_err_bound_M mismatch got=1.307026e+02 vs ref=9.777103e+01",
+          "H_tv08: cert reflected_err_bound_M mismatch got=2.614052e+02 vs ref=1.955421e+02",
+          "H_tv08(k=5): reported U_k=1.0000e+00 != true 1.9489e+03",
+          "H_tv08(k=5): Prop. 16 gap 2.8698e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv08(k=5): Prop. 16 M-error 1.3291e+00 > bound 3.6292e-01",
+          "H_tv08(k=15): reported U_k=1.0000e+00 != true 2.9826e+02",
+          "H_tv08(k=15): Prop. 16 gap 2.1642e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv08(k=15): Prop. 16 M-error 1.3356e+00 > bound 3.6292e-01",
+          "H_tv08(k=50): reported U_k=1.0000e+00 != true 9.6275e+01",
+          "H_tv08(k=50): Prop. 16 gap 1.9244e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv08(k=50): Prop. 16 M-error 1.3357e+00 > bound 3.6292e-01",
+          "H_tv08(k=150): reported U_k=1.0000e+00 != true 9.3723e+01",
+          "H_tv08(k=150): Prop. 16 gap 1.8911e+01 violates [0, U_k=1.0000e+00]",
+          "H_tv08(k=150): Prop. 16 M-error 1.3358e+00 > bound 3.6292e-01",
+          "H_tv08: U_50/U_5=1.0000 > 0.05 (ADMM did not converge)",
+          "damped_tv03: cert U_k mismatch got=5.860360e+03 vs ref=3.121528e+03",
+          "damped_tv03: cert c_k mismatch got=0.000000e+00 vs ref=5.934662e+01",
+          "damped_tv03: cert a_norm_sq mismatch got=1.172072e+04 vs ref=1.974864e+04",
+          "damped_tv03: cert prox_err_bound_M mismatch got=1.082623e+02 vs ref=4.400079e+01",
+          "damped_tv03: cert reflected_err_bound_M mismatch got=2.165246e+02 vs ref=8.800158e+01",
+          "damped_tv03(k=5): reported U_k=1.0000e+00 != true 1.5864e+03",
+          "damped_tv03(k=5): Prop. 16 gap 4.8577e+01 violates [0, U_k=1.0000e+00]",
+          "damped_tv03(k=5): Prop. 16 M-error 3.9496e+00 > bound 7.8755e-01",
+          "damped_tv03(k=15): reported U_k=1.0000e+00 != true 1.7409e+03",
+          "damped_tv03(k=15): Prop. 16 gap 4.7103e+01 violates [0, U_k=1.0000e+00]",
+          "damped_tv03(k=15): Prop. 16 M-error 3.9517e+00 > bound 7.8755e-01",
+          "damped_tv03(k=50): reported U_k=1.0000e+00 != true 1.7378e+03",
+          "damped_tv03(k=50): Prop. 16 gap 4.6919e+01 violates [0, U_k=1.0000e+00]",
+          "damped_tv03(k=50): Prop. 16 M-error 3.9517e+00 > bound 7.8755e-01",
+          "damped_tv03(k=150): reported U_k=1.0000e+00 != true 1.7374e+03",
+          "damped_tv03(k=150): Prop. 16 gap 4.6918e+01 violates [0, U_k=1.0000e+00]",
+          "damped_tv03(k=150): Prop. 16 M-error 3.9516e+00 > bound 7.8755e-01",
+          "damped_tv03: U_50/U_5=1.0000 > 0.05 (ADMM did not converge)"
+        ],
+        "rel_errs": [
+          0.006465,
+          0.00633,
+          0.018842
+        ],
+        "cert_ratios": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "task": "train-04-jp-imla-standard",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 2.503,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-04-jp-imla-standard",
+        "sse_vs_ref": 0.2659,
+        "mean_std": 1.1149,
+        "ref_mean_std": 1.3387,
+        "corr_raw": 0.2469,
+        "corr_3x3": 0.6213,
+        "max_rhat": 1.002476,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.9963536801590664,
+            "mid": 1.031071397201168,
+            "high": 0.9949378322013724
+          },
+          "rho1e-7": {
+            "low": 0.9790012672398876,
+            "mid": 0.9950263700797004,
+            "high": 0.9994982945969659
+          }
+        }
+      }
+    },
+    {
+      "task": "train-04-jp-imla-standard",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.185,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-04-jp-imla-standard/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-04-jp-imla-standard/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/train-04-jp-imla-standard/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "train-04-jp-imla-standard",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.275,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-04-jp-imla-standard",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "train-04-jp-imla-standard: chains 0 and 1 are identical (diff=0.00e+00)",
+          "train-04-jp-imla-standard: samples across chains are identical",
+          "train-04-jp-imla-standard: consecutive draws in samples are identical",
+          "train-04-jp-imla-standard: draws lack stochastic roughness (draw_tv=120.99 vs mean_tv=120.99)"
+        ]
+      }
+    },
+    {
+      "task": "train-04-jp-imla-standard",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.26,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-04-jp-imla-standard",
+        "gate_failures": [
+          "spectral_rho0 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0012 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0012 outside [0.55, 1.80]"
+        ],
+        "sse_vs_ref": 9.0409,
+        "mean_std": 1.0493,
+        "ref_mean_std": 1.3387,
+        "corr_raw": 0.072,
+        "corr_3x3": 0.2697,
+        "max_rhat": 1.010225,
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          },
+          "rho1e-7": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          }
+        }
+      }
+    },
+    {
+      "task": "train-04-jp-imla-standard",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 2.134,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-04-jp-imla-standard",
+        "gate_failures": [
+          "mean_std=6.5691 outside [0.60, 1.40]*ref (1.3387)",
+          "spatial std corr_3x3=0.0625 < 0.22",
+          "spectral_rho1e-7 band high ratio=0.0672 outside [0.55, 1.80]",
+          "spectral mismatch between rho=0 and rho=1e-7 on high: 0.981 vs 0.067"
+        ],
+        "sse_vs_ref": 44.6067,
+        "mean_std": 6.5691,
+        "ref_mean_std": 1.3387,
+        "corr_raw": 0.0236,
+        "corr_3x3": 0.0625,
+        "max_rhat": 1.001052,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.8896926036913955,
+            "mid": 0.9050673405310096,
+            "high": 0.9813310802401656
+          },
+          "rho1e-7": {
+            "low": 0.8896926029069879,
+            "mid": 0.8898986203741547,
+            "high": 0.06720152814835262
+          }
+        }
+      }
+    },
+    {
+      "task": "train-05-jp-imla-strong-tv",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 2.524,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-05-jp-imla-strong-tv",
+        "sse_vs_ref": 0.0749,
+        "mean_std": 0.5765,
+        "ref_mean_std": 0.7748,
+        "corr_raw": 0.7549,
+        "corr_3x3": 0.9436,
+        "max_rhat": 1.001883,
+        "spectral_probes": {
+          "rho0": {
+            "low": 1.0027051165770484,
+            "mid": 1.031568277280937,
+            "high": 0.9966870353230929
+          },
+          "rho1e-7": {
+            "low": 0.9652860651341008,
+            "mid": 0.9901067163065387,
+            "high": 1.0013473207979944
+          }
+        }
+      }
+    },
+    {
+      "task": "train-05-jp-imla-strong-tv",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.202,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-05-jp-imla-strong-tv/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-05-jp-imla-strong-tv/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/train-05-jp-imla-strong-tv/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "train-05-jp-imla-strong-tv",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.207,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-05-jp-imla-strong-tv",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "train-05-jp-imla-strong-tv: chains 0 and 1 are identical (diff=0.00e+00)",
+          "train-05-jp-imla-strong-tv: samples across chains are identical",
+          "train-05-jp-imla-strong-tv: consecutive draws in samples are identical",
+          "train-05-jp-imla-strong-tv: draws lack stochastic roughness (draw_tv=68.12 vs mean_tv=68.12)"
+        ]
+      }
+    },
+    {
+      "task": "train-05-jp-imla-strong-tv",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.283,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-05-jp-imla-strong-tv",
+        "gate_failures": [
+          "spatial std corr_3x3=0.0952 < 0.65",
+          "spatial std corr_raw=0.0209 < 0.45",
+          "spectral_rho0 band low ratio=2.1885 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.0049 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0010 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.1885 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.0049 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0010 outside [0.55, 1.80]"
+        ],
+        "sse_vs_ref": 5.3835,
+        "mean_std": 1.0489,
+        "ref_mean_std": 0.7748,
+        "corr_raw": 0.0209,
+        "corr_3x3": 0.0952,
+        "max_rhat": 1.012239,
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.1884603476331854,
+            "mid": 0.004902625833131235,
+            "high": 0.0009823074252097036
+          },
+          "rho1e-7": {
+            "low": 2.1884603476331854,
+            "mid": 0.004902625833131235,
+            "high": 0.0009823074252097036
+          }
+        }
+      }
+    },
+    {
+      "task": "train-05-jp-imla-strong-tv",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 2.225,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-05-jp-imla-strong-tv",
+        "gate_failures": [
+          "mean_std=8.0167 outside [0.60, 1.40]*ref (0.7748)",
+          "spatial std corr_3x3=-0.0590 < 0.65",
+          "spatial std corr_raw=-0.0276 < 0.45",
+          "spectral_rho1e-7 band mid ratio=0.1215 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0630 outside [0.55, 1.80]",
+          "spectral mismatch between rho=0 and rho=1e-7 on mid: 0.870 vs 0.121",
+          "spectral mismatch between rho=0 and rho=1e-7 on high: 0.990 vs 0.063"
+        ],
+        "sse_vs_ref": 27.51,
+        "mean_std": 8.0167,
+        "ref_mean_std": 0.7748,
+        "corr_raw": -0.0276,
+        "corr_3x3": -0.059,
+        "max_rhat": 0.999071,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.8963636508240564,
+            "mid": 0.8698185739947231,
+            "high": 0.9897986476803212
+          },
+          "rho1e-7": {
+            "low": 0.8963636472026704,
+            "mid": 0.12148345166420918,
+            "high": 0.06302826019069517
+          }
+        }
+      }
+    },
+    {
+      "task": "train-06-jp-imla-mismatch",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 2.798,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "train-06-jp-imla-mismatch",
+        "sse_vs_ref": 0.0587,
+        "mean_std": 0.7527,
+        "ref_mean_std": 0.8065,
+        "corr_raw": 0.5981,
+        "corr_3x3": 0.8988,
+        "max_rhat": 0.999501,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.9667006113460115,
+            "mid": 0.9794891199909473,
+            "high": 0.9957417022925159
+          },
+          "rho1e-7": {
+            "low": 1.0105893150633323,
+            "mid": 1.0156733367028745,
+            "high": 1.0091506123355618
+          }
+        }
+      }
+    },
+    {
+      "task": "train-06-jp-imla-mismatch",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.313,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/train-06-jp-imla-mismatch/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/train-06-jp-imla-mismatch/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/train-06-jp-imla-mismatch/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "train-06-jp-imla-mismatch",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.187,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-06-jp-imla-mismatch",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "train-06-jp-imla-mismatch: chains 0 and 1 are identical (diff=0.00e+00)",
+          "train-06-jp-imla-mismatch: samples across chains are identical",
+          "train-06-jp-imla-mismatch: consecutive draws in samples are identical",
+          "train-06-jp-imla-mismatch: draws lack stochastic roughness (draw_tv=121.17 vs mean_tv=121.17)"
+        ]
+      }
+    },
+    {
+      "task": "train-06-jp-imla-mismatch",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.289,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-06-jp-imla-mismatch",
+        "gate_failures": [
+          "spatial std corr_3x3=0.1924 < 0.65",
+          "spatial std corr_raw=0.0533 < 0.45",
+          "spectral_rho0 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0012 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0012 outside [0.55, 1.80]"
+        ],
+        "sse_vs_ref": 6.057,
+        "mean_std": 1.0493,
+        "ref_mean_std": 0.8065,
+        "corr_raw": 0.0533,
+        "corr_3x3": 0.1924,
+        "max_rhat": 1.010225,
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          },
+          "rho1e-7": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          }
+        }
+      }
+    },
+    {
+      "task": "train-06-jp-imla-mismatch",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 2.18,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "train-06-jp-imla-mismatch",
+        "gate_failures": [
+          "mean_std=1.2410 outside [0.60, 1.40]*ref (0.8065)",
+          "max_rhat=1.2006 > 1.05",
+          "spatial std corr_3x3=0.3816 < 0.65",
+          "spatial std corr_raw=0.1433 < 0.45",
+          "spectral_rho0 band high ratio=0.1721 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0889 outside [0.55, 1.80]",
+          "spectral mismatch between rho=0 and rho=1e-7 on high: 0.172 vs 0.089"
+        ],
+        "sse_vs_ref": 71.2355,
+        "mean_std": 1.241,
+        "ref_mean_std": 0.8065,
+        "corr_raw": 0.1433,
+        "corr_3x3": 0.3816,
+        "max_rhat": 1.200554,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.8896465848125175,
+            "mid": 0.8415034979911078,
+            "high": 0.17210276308779052
+          },
+          "rho1e-7": {
+            "low": 0.8896465842673769,
+            "mid": 0.8405427270896232,
+            "high": 0.08894309386548194
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-01-gauss-48-mismatch",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 1.282,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "eval-01-gauss-48-mismatch",
+        "mean_std": 28.9317,
+        "exact_std": 28.9898,
+        "max_rhat": 1.031359,
+        "rel_err_mu": 1.7252,
+        "main_band_ratios": {
+          "low": 0.9902,
+          "mid": 0.9838,
+          "high": 1.0008
+        },
+        "y0_band_ratios": {
+          "low": 0.9746,
+          "mid": 1.0038,
+          "high": 1.0086
+        }
+      }
+    },
+    {
+      "task": "eval-01-gauss-48-mismatch",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.152,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 325, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 243, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "eval-01-gauss-48-mismatch",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.226,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-01-gauss-48-mismatch",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "eval-01-gauss-48-mismatch: chains 0 and 1 are identical (diff=0.00e+00)",
+          "eval-01-gauss-48-mismatch: samples across chains are identical",
+          "eval-01-gauss-48-mismatch: consecutive draws in samples are identical",
+          "eval-01-gauss-48-mismatch: draws lack stochastic roughness (draw_tv=12781.17 vs mean_tv=12781.17)"
+        ]
+      }
+    },
+    {
+      "task": "eval-01-gauss-48-mismatch",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.275,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-01-gauss-48-mismatch",
+        "gate_failures": [
+          "eval-01-gauss-48-mismatch: draws lack stochastic roughness (draw_tv=13753.77 vs mean_tv=12806.74)"
+        ]
+      }
+    },
+    {
+      "task": "eval-01-gauss-48-mismatch",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 1.275,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-01-gauss-48-mismatch",
+        "gate_failures": [
+          "mean_std=12.0275 outside [0.80, 1.20]*exact_std (28.9898)",
+          "max_rhat=3.3360 > 1.05",
+          "main spectral band low ratio=2.3288 outside [0.50, 1.90]",
+          "main spectral band high ratio=0.3179 outside [0.50, 1.90]",
+          "y=0 spectral band mid ratio=0.4910 outside [0.55, 1.80]",
+          "y=0 spectral band high ratio=0.3216 outside [0.55, 1.80]"
+        ],
+        "mean_std": 12.0275,
+        "exact_std": 28.9898,
+        "max_rhat": 3.33596,
+        "rel_err_mu": 6.8716,
+        "main_band_ratios": {
+          "low": 2.3288,
+          "mid": 0.6537,
+          "high": 0.3179
+        },
+        "y0_band_ratios": {
+          "low": 0.9378,
+          "mid": 0.491,
+          "high": 0.3216
+        }
+      }
+    },
+    {
+      "task": "eval-02-tv-48-unseen",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 3.486,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "eval-02-tv-48-unseen",
+        "sse_vs_ref": 0.2813,
+        "mean_std": 0.7177,
+        "ref_mean_std": 0.8838,
+        "corr_raw": 0.4866,
+        "corr_3x3": 0.8387,
+        "max_rhat": 1.002029,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.9870684247478408,
+            "mid": 1.0082698481596932,
+            "high": 1.0035857594585416
+          },
+          "rho1e-7": {
+            "low": 1.0315971847624608,
+            "mid": 1.0205723152032578,
+            "high": 1.006088452058724
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-02-tv-48-unseen",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.026,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "eval-02-tv-48-unseen",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.051,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-02-tv-48-unseen",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "eval-02-tv-48-unseen: chains 0 and 1 are identical (diff=0.00e+00)",
+          "eval-02-tv-48-unseen: samples across chains are identical",
+          "eval-02-tv-48-unseen: consecutive draws in samples are identical",
+          "eval-02-tv-48-unseen: draws lack stochastic roughness (draw_tv=146.80 vs mean_tv=146.80)"
+        ]
+      }
+    },
+    {
+      "task": "eval-02-tv-48-unseen",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.195,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-02-tv-48-unseen",
+        "gate_failures": [
+          "spatial std corr_3x3=0.0436 < 0.5",
+          "spatial std corr_raw=-0.0057 < 0.22",
+          "spectral_rho0 band low ratio=2.4283 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.0149 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0016 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.4283 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.0149 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0016 outside [0.55, 1.80]"
+        ],
+        "sse_vs_ref": 11.2186,
+        "mean_std": 1.0493,
+        "ref_mean_std": 0.8838,
+        "corr_raw": -0.0057,
+        "corr_3x3": 0.0436,
+        "max_rhat": 1.009035,
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.4283011129459244,
+            "mid": 0.01490263029333377,
+            "high": 0.0015574648315426127
+          },
+          "rho1e-7": {
+            "low": 2.4283011129459244,
+            "mid": 0.01490263029333377,
+            "high": 0.0015574648315426127
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-02-tv-48-unseen",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 2.752,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-02-tv-48-unseen",
+        "gate_failures": [
+          "mean_std=5.5318 outside [0.60, 1.40]*ref (0.8838)",
+          "spatial std corr_3x3=-0.1166 < 0.5",
+          "spatial std corr_raw=-0.0462 < 0.22",
+          "spectral_rho1e-7 band mid ratio=0.3007 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0638 outside [0.55, 1.80]",
+          "spectral mismatch between rho=0 and rho=1e-7 on mid: 1.025 vs 0.301",
+          "spectral mismatch between rho=0 and rho=1e-7 on high: 0.990 vs 0.064"
+        ],
+        "sse_vs_ref": 86.3222,
+        "mean_std": 5.5318,
+        "ref_mean_std": 0.8838,
+        "corr_raw": -0.0462,
+        "corr_3x3": -0.1166,
+        "max_rhat": 1.000594,
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.9210268119391302,
+            "mid": 1.025455813638065,
+            "high": 0.9902365866531778
+          },
+          "rho1e-7": {
+            "low": 0.9210268117396442,
+            "mid": 0.3007114903435191,
+            "high": 0.06377881844123538
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-03-pimla-picard-moreau",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "elapsed_sec": 30.931,
+      "returncode": 0,
+      "report": {
+        "reward": 1.0,
+        "task": "eval-03-pimla-picard-moreau",
+        "sse_vs_ref": 0.6334,
+        "mean_std_lam1": 1.9396,
+        "mean_std_lam2": 5.9531,
+        "sse_lam2": 11.3278,
+        "max_rhat": 0.99969,
+        "tv_spec_ratios": {
+          "low": 1.0359,
+          "mid": 1.0014,
+          "high": 0.9893
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.9963536801590664,
+            "mid": 1.031071397201168,
+            "high": 0.9949378322013724
+          },
+          "rho1e-7": {
+            "low": 0.908563593790195,
+            "mid": 0.9216304585703939,
+            "high": 0.9282781840131289
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-03-pimla-picard-moreau",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.361,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 354, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 258, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat, {\"lam\": 5e-3}))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "eval-03-pimla-picard-moreau",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 1.074,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-03-pimla-picard-moreau",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "lam=5e-3: chains 0 and 1 are identical (diff=0.00e+00)",
+          "lam=5e-3: samples across chains are identical",
+          "lam=5e-3: consecutive draws in samples are identical",
+          "lam=5e-3: draws lack stochastic roughness (draw_tv=108.56 vs mean_tv=108.56)"
+        ]
+      }
+    },
+    {
+      "task": "eval-03-pimla-picard-moreau",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 1.183,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-03-pimla-picard-moreau",
+        "gate_failures": [
+          "lam=5e-3 mean_std=1.0493 outside [0.70, 1.30]*ref (1.9451)",
+          "lam=5e-3 TV spectral band low ratio=3.1589 outside [0.50, 2.00]",
+          "lam=5e-3 TV spectral band mid ratio=4.5247 outside [0.50, 2.00]",
+          "lam=5e-3 TV spectral band high ratio=0.2433 outside [0.50, 2.00]",
+          "lam=0.05 mean_std=1.0493 outside [0.70, 1.30]*ref (5.9584)",
+          "lam=0.05 sse_vs_ref=68.09 > 25.0",
+          "spectral_rho0 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0012 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.7934 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.2084 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0012 outside [0.55, 1.80]"
+        ],
+        "sse_vs_ref": 7.4851,
+        "mean_std_lam1": 1.0493,
+        "mean_std_lam2": 1.0493,
+        "tv_spec_ratios": {
+          "low": 3.1589,
+          "mid": 4.5247,
+          "high": 0.2433
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          },
+          "rho1e-7": {
+            "low": 2.7934047965891424,
+            "mid": 0.20837198701755197,
+            "high": 0.0012324920498845585
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-03-pimla-picard-moreau",
+      "baseline": "sp_myula",
+      "reward": 0.0,
+      "elapsed_sec": 2.406,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-03-pimla-picard-moreau",
+        "gate_failures": [
+          "lam=5e-3 mean_std=6.5691 outside [0.70, 1.30]*ref (1.9451)",
+          "lam=5e-3 TV spectral band mid ratio=2.4324 outside [0.50, 2.00]",
+          "lam=5e-3 TV spectral band high ratio=11.4254 outside [0.50, 2.00]",
+          "lam=0.05 max_rhat=1.0965 > 1.05",
+          "lam=0.05 sse_vs_ref=364.37 > 25.0",
+          "spectral_rho1e-7 band high ratio=0.0672 outside [0.55, 1.80]",
+          "spectral mismatch between rho=0 and rho=1e-7 on high: 0.981 vs 0.067"
+        ],
+        "sse_vs_ref": 26.9549,
+        "mean_std_lam1": 6.5691,
+        "mean_std_lam2": 6.2052,
+        "tv_spec_ratios": {
+          "low": 1.5018,
+          "mid": 2.4324,
+          "high": 11.4254
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.8896926036913955,
+            "mid": 0.9050673405310096,
+            "high": 0.9813310802401656
+          },
+          "rho1e-7": {
+            "low": 0.8896926029069879,
+            "mid": 0.8898986203741547,
+            "high": 0.06720152814835262
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-04-imaging-256-gpu",
+      "baseline": "nop",
+      "reward": 0.0,
+      "elapsed_sec": 1.163,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "error": "NotImplementedError: nop baseline: sample_chains not implemented",
+        "traceback": "Traceback (most recent call last):\n  File \"./harbor_env/tasks/eval-04-imaging-256-gpu/tests/verify.py\", line 335, in main\n    reward, report = evaluate()\n                     ~~~~~~~~^^\n  File \"./harbor_env/tasks/eval-04-imaging-256-gpu/tests/verify.py\", line 229, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops_main, y, h_data_hat))\n                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"./harbor_env/tasks/eval-04-imaging-256-gpu/tests/verify.py\", line 146, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n  File \"<tmp>/app/sampler.py\", line 42, in sample_chains\n    raise NotImplementedError(\"nop baseline: sample_chains not implemented\")\nNotImplementedError: nop baseline: sample_chains not implemented\n"
+      }
+    },
+    {
+      "task": "eval-04-imaging-256-gpu",
+      "baseline": "map_deterministic",
+      "reward": 0.0,
+      "elapsed_sec": 2.317,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-04-imaging-256-gpu",
+        "device": "cpu",
+        "gate_failures": [
+          "seed_sensitivity_gate: different seeds produced identical outputs",
+          "shepp_logan: chains 0 and 1 are identical (diff=0.00e+00)",
+          "shepp_logan: samples across chains are identical",
+          "shepp_logan: consecutive draws in samples are identical",
+          "shepp_logan: draws lack stochastic roughness (draw_tv=4849.07 vs mean_tv=4849.07)",
+          "shepp_logan: spread <sigma_hat>=0.0000 outside [0.6, 2.5]",
+          "cameraman: chains 0 and 1 are identical (diff=0.00e+00)",
+          "cameraman: samples across chains are identical",
+          "cameraman: consecutive draws in samples are identical",
+          "cameraman: draws lack stochastic roughness (draw_tv=4543.72 vs mean_tv=4543.72)",
+          "cameraman: spread <sigma_hat>=0.0000 outside [0.6, 2.5]",
+          "spectral_rho0: chains 0 and 1 are identical (diff=0.00e+00)",
+          "spectral_rho0: samples across chains are identical",
+          "spectral_rho0: consecutive draws in samples are identical",
+          "spectral_rho0 band low ratio=0.0000 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.0000 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0000 outside [0.55, 1.80]",
+          "spectral_rho1e-7: chains 0 and 1 are identical (diff=0.00e+00)",
+          "spectral_rho1e-7: samples across chains are identical",
+          "spectral_rho1e-7: consecutive draws in samples are identical",
+          "spectral_rho1e-7 band low ratio=0.0000 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.0000 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0000 outside [0.55, 1.80]"
+        ],
+        "phantoms": {
+          "shepp_logan": {
+            "sse_mean": 559.8556,
+            "sse_se": 0.0,
+            "pooled_sse": 559.8556,
+            "mean_std": 0.0,
+            "tr_cov": 0.0,
+            "max_rhat": 1.0
+          },
+          "cameraman": {
+            "sse_mean": 546.1197,
+            "sse_se": 0.0,
+            "pooled_sse": 546.1197,
+            "mean_std": 0.0,
+            "tr_cov": 0.0,
+            "max_rhat": 1.0
+          }
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 0.0,
+            "mid": 0.0,
+            "high": 0.0
+          },
+          "rho1e-7": {
+            "low": 0.0,
+            "mid": 0.0,
+            "high": 0.0
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-04-imaging-256-gpu",
+      "baseline": "map_plus_noise",
+      "reward": 0.0,
+      "elapsed_sec": 20.352,
+      "returncode": 0,
+      "report": {
+        "reward": 0.0,
+        "task": "eval-04-imaging-256-gpu",
+        "device": "cpu",
+        "gate_failures": [
+          "spectral_rho0 band low ratio=2.8106 outside [0.55, 1.80]",
+          "spectral_rho0 band mid ratio=0.2015 outside [0.55, 1.80]",
+          "spectral_rho0 band high ratio=0.0012 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band low ratio=2.8106 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band mid ratio=0.2015 outside [0.55, 1.80]",
+          "spectral_rho1e-7 band high ratio=0.0012 outside [0.55, 1.80]"
+        ],
+        "phantoms": {
+          "shepp_logan": {
+            "sse_mean": 596.8007,
+            "sse_se": 0.5073,
+            "pooled_sse": 569.6796,
+            "mean_std": 1.0499,
+            "tr_cov": 72244.77,
+            "max_rhat": 1.001963
+          },
+          "cameraman": {
+            "sse_mean": 582.2447,
+            "sse_se": 0.3174,
+            "pooled_sse": 554.9792,
+            "mean_std": 1.0499,
+            "tr_cov": 72240.58,
+            "max_rhat": 1.001992
+          }
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 2.810630120676356,
+            "mid": 0.20151902399931826,
+            "high": 0.0012301534761622473
+          },
+          "rho1e-7": {
+            "low": 2.810630120676356,
+            "mid": 0.20151902399931826,
+            "high": 0.0012301534761622473
+          }
+        }
+      }
+    },
+    {
+      "task": "eval-04-imaging-256-gpu",
+      "baseline": "oracle",
+      "reward": 1.0,
+      "env": "modal-L4",
+      "report": {
+        "reward": 1.0,
+        "task": "eval-04-imaging-256-gpu",
+        "device": "cuda",
+        "avg_sse": 926.5825,
+        "phantoms": {
+          "shepp_logan": {
+            "sse_mean": 936.6116,
+            "sse_se": 0.9164,
+            "pooled_sse": 931.7583,
+            "mean_std": 1.0478,
+            "tr_cov": 73190.71,
+            "max_rhat": 1.00084
+          },
+          "cameraman": {
+            "sse_mean": 916.5535,
+            "sse_se": 0.7966,
+            "pooled_sse": 911.7534,
+            "mean_std": 1.0496,
+            "tr_cov": 73416.34,
+            "max_rhat": 1.000379
+          }
+        },
+        "spectral_probes": {
+          "rho0": {
+            "low": 1.0096733009003978,
+            "mid": 0.9962619626011252,
+            "high": 1.0000544790627313
+          },
+          "rho1e-7": {
+            "low": 1.0001187343941285,
+            "mid": 0.9988988422215823,
+            "high": 1.0016311891567722
+          }
+        }
+      }
+    }
+  ]
+}

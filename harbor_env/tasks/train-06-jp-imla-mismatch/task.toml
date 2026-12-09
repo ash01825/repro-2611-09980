@@ -1,0 +1,26 @@
+schema_version = "1.4"
+artifacts = ["/app/sampler.py"]
+
+[task]
+name = "pimla/train-06-jp-imla-mismatch"
+version = "1.0.0"
+description = "Implement `JP-IMLA` for $32 \\times 32$ TV deconvolution with damped preconditioner $M \\neq H$ ($\\eta_M = 0.02$)."
+keywords = ["bayesian-imaging", "mcmc", "jp-imla", "total-variation", "preconditioning"]
+
+[metadata]
+author_name = "Ashutosh"
+difficulty = "hard"
+category = "scientific-computing"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 4096
+workdir = "/app"

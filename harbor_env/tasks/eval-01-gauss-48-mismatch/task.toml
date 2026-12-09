@@ -1,0 +1,26 @@
+schema_version = "1.4"
+artifacts = ["/app/sampler.py"]
+
+[task]
+name = "pimla/eval-01-gauss-48-mismatch"
+version = "1.0.0"
+description = "Held-out 48x48 smooth P-IMLA with unseen spatially varying Fourier preconditioner M != H."
+keywords = ["bayesian-imaging", "mcmc", "p-imla", "gaussian", "generalization"]
+
+[metadata]
+author_name = "Ashutosh"
+difficulty = "hard"
+category = "scientific-computing"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 4096
+workdir = "/app"

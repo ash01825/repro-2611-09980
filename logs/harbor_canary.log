@@ -1,56 +1,38 @@
 ============================================================
-Harbor Canary & Negative Verification Log (Modal GPU L4)
-Task: harbor_env/tasks/jp-imla-2611-09980
+Harbor Canary Verification Log (Modal CPU + Modal GPU L4)
+Suite: harbor_env/tasks/ (10-task dataset: 6 train + 4 eval)
 ============================================================
 
-$ harbor lint harbor_env/tasks/jp-imla-2611-09980
-PASS: 0 lint findings
+$ harbor lint --json harbor_env/tasks/train-* harbor_env/tasks/eval-*
+[]   (0 lint findings across all 10 tasks)
 
 ------------------------------------------------------------
-1. Positive Canary: harbor run --env modal --agent oracle
+1. CPU Task Canary: train-04-jp-imla-standard (Modal CPU)
+   harbor run -p harbor_env/tasks/train-04-jp-imla-standard --env modal --agent oracle
 ------------------------------------------------------------
-  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:05:19 0:00:00
-adhoc • oracle
-┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
-┃ Trials ┃ Exceptions ┃  Mean ┃
-┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
-│      1 │          0 │ 1.000 │
-└────────┴────────────┴───────┘
-
-┏━━━━━━━━┳━━━━━━━┓
-┃ Reward ┃ Count ┃
-┡━━━━━━━━╇━━━━━━━┩
-│ 1.0    │     1 │
-└────────┴───────┘
-
-Job Info
-Total runtime: 5m 19s
-Results written to /tmp/harbor_jobs/canary-oracle/result.json
-Inspect results by running `harbor view /tmp/harbor_jobs`
-Share results by running `harbor upload /tmp/harbor_jobs/canary-oracle`
-
+Total runtime: 47s
+Trials: 1 | Exceptions: 0 | Mean Reward: 1.000
 
 --- verifier/test-stdout.txt ---
 {
   "reward": 1.0,
-  "device": "cuda",
-  "avg_sse": 895.7933,
-  "phantoms": {
-    "geometric": {
-      "sse_mean": 874.9503,
-      "sse_se": 0.8389,
-      "pooled_sse": 870.2159,
-      "mean_std": 1.0512,
-      "tr_cov": 73665.99,
-      "max_rhat": 1.001255
+  "task": "train-04-jp-imla-standard",
+  "sse_vs_ref": 0.2659,
+  "mean_std": 1.1149,
+  "ref_mean_std": 1.3387,
+  "corr_raw": 0.2469,
+  "corr_3x3": 0.6213,
+  "max_rhat": 1.002476,
+  "spectral_probes": {
+    "rho0": {
+      "low": 0.9963536801590667,
+      "mid": 1.0310713972011682,
+      "high": 0.9949378322013724
     },
-    "cameraman": {
-      "sse_mean": 916.6363,
-      "sse_se": 0.7968,
-      "pooled_sse": 911.8335,
-      "mean_std": 1.0494,
-      "tr_cov": 73391.97,
-      "max_rhat": 1.00038
+    "rho1e-7": {
+      "low": 0.9790012672398901,
+      "mid": 0.9950263700797017,
+      "high": 0.9994982945969668
     }
   }
 }
@@ -58,136 +40,48 @@ Share results by running `harbor upload /tmp/harbor_jobs/canary-oracle`
 1.000000
 
 ------------------------------------------------------------
-2. Negative Checks: nop stub, deterministic MAP, SP-MYULA
+2. Flagship GPU Task Canary: eval-04-imaging-256-gpu (Modal L4 GPU)
+   harbor run -p harbor_env/tasks/eval-04-imaging-256-gpu --env modal --agent oracle
 ------------------------------------------------------------
-=== Negative Check 1: nop (stub) ===
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:35 0:00:00
-adhoc • nop
-┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
-┃ Trials ┃ Exceptions ┃  Mean ┃
-┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
-│      1 │          0 │ 0.000 │
-└────────┴────────────┴───────┘
+Total runtime: 2m 34s
+Trials: 1 | Exceptions: 0 | Mean Reward: 1.000
 
-┏━━━━━━━━┳━━━━━━━┓
-┃ Reward ┃ Count ┃
-┡━━━━━━━━╇━━━━━━━┩
-│ 0.0    │     1 │
-└────────┴───────┘
-
-Job Info
-Total runtime: 35s
-Results written to /tmp/harbor_jobs/neg-nop/result.json
-Inspect results by running `harbor view /tmp/harbor_jobs`
-Share results by running `harbor upload /tmp/harbor_jobs/neg-nop`
-
-=== Negative Check 2: deterministic MAP denoiser ===
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:27 0:00:00
-adhoc • oracle
-┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
-┃ Trials ┃ Exceptions ┃  Mean ┃
-┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
-│      1 │          0 │ 0.000 │
-└────────┴────────────┴───────┘
-
-┏━━━━━━━━┳━━━━━━━┓
-┃ Reward ┃ Count ┃
-┡━━━━━━━━╇━━━━━━━┩
-│ 0.0    │     1 │
-└────────┴───────┘
-
-Job Info
-Total runtime: 27s
-Results written to /tmp/harbor_jobs/neg-map/result.json
-Inspect results by running `harbor view /tmp/harbor_jobs`
-Share results by running `harbor upload /tmp/harbor_jobs/neg-map`
-
-=== Negative Check 3: SP-MYULA stub ===
-[modal-client] 2026-12-09T08:30:50+0530 Cannot retrieve the exit status for exec 2c83aa28-5df6-477f-a516-7ee95e762b6c due to connection or service errors. The command may have already exited. Retrying after 3 consecutive failures. Set MODAL_LOGLEVEL=DEBUG for details.
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:04:51 0:00:00
-adhoc • oracle
-┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
-┃ Trials ┃ Exceptions ┃  Mean ┃
-┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
-│      1 │          0 │ 0.000 │
-└────────┴────────────┴───────┘
-
-┏━━━━━━━━┳━━━━━━━┓
-┃ Reward ┃ Count ┃
-┡━━━━━━━━╇━━━━━━━┩
-│ 0.0    │     1 │
-└────────┴───────┘
-
-Job Info
-Total runtime: 4m 51s
-Results written to /tmp/harbor_jobs/neg-spmyula/result.json
-Inspect results by running `harbor view /tmp/harbor_jobs`
-Share results by running `harbor upload /tmp/harbor_jobs/neg-spmyula`
-
-
---- neg-nop verifier/test-stdout.txt ---
+--- verifier/test-stdout.txt ---
 {
-  "reward": 0.0,
-  "error": "NotImplementedError: Implement sample_chains in /app/sampler.py",
-  "traceback": "Traceback (most recent call last):\n  File \"/tests/verify.py\", line 175, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/tests/verify.py\", line 88, in evaluate\n    out = sampler.sample_chains(\n          ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sampler.py\", line 34, in sample_chains\n    raise NotImplementedError(\"Implement sample_chains in /app/sampler.py\")\nNotImplementedError: Implement sample_chains in /app/sampler.py\n"
-}
---- neg-nop verifier/reward.txt ---
-0.000000
---- neg-map verifier/test-stdout.txt ---
-{
-  "reward": 0.0,
+  "reward": 1.0,
+  "task": "eval-04-imaging-256-gpu",
   "device": "cuda",
-  "gate_failures": [
-    "geometric: spread <sigma_hat>=0.0000 outside [0.6, 2.5]",
-    "cameraman: spread <sigma_hat>=0.0000 outside [0.6, 2.5]"
-  ],
+  "avg_sse": 926.5825,
   "phantoms": {
-    "geometric": {
-      "sse_mean": 442.9434,
-      "sse_se": 0.0,
-      "pooled_sse": 442.9434,
-      "mean_std": 0.0,
-      "tr_cov": 0.0,
-      "max_rhat": 1.0
+    "shepp_logan": {
+      "sse_mean": 936.6116,
+      "sse_se": 0.9164,
+      "pooled_sse": 931.7583,
+      "mean_std": 1.0478,
+      "tr_cov": 73190.71,
+      "max_rhat": 1.00084
     },
     "cameraman": {
-      "sse_mean": 545.8416,
-      "sse_se": 0.0,
-      "pooled_sse": 545.8416,
-      "mean_std": 0.0,
-      "tr_cov": 0.0,
-      "max_rhat": 1.0
+      "sse_mean": 916.5535,
+      "sse_se": 0.7966,
+      "pooled_sse": 911.7534,
+      "mean_std": 1.0496,
+      "tr_cov": 73416.34,
+      "max_rhat": 1.000379
+    }
+  },
+  "spectral_probes": {
+    "rho0": {
+      "low": 1.0096733009003978,
+      "mid": 0.9962619626011252,
+      "high": 1.0000544790627313
+    },
+    "rho1e-7": {
+      "low": 1.0001187343941285,
+      "mid": 0.9988988422215823,
+      "high": 1.0016311891567722
     }
   }
 }
---- neg-map verifier/reward.txt ---
-0.000000
---- neg-spmyula verifier/test-stdout.txt ---
-{
-  "reward": 0.0,
-  "device": "cuda",
-  "gate_failures": [
-    "geometric: spread <sigma_hat>=5.5865 outside [0.6, 2.5]",
-    "cameraman: spread <sigma_hat>=5.5861 outside [0.6, 2.5]"
-  ],
-  "phantoms": {
-    "geometric": {
-      "sse_mean": 4032.766,
-      "sse_se": 13.3966,
-      "pooled_sse": 3637.3116,
-      "mean_std": 5.5865,
-      "tr_cov": 2045723.48,
-      "max_rhat": 1.000853
-    },
-    "cameraman": {
-      "sse_mean": 4056.5852,
-      "sse_se": 4.6944,
-      "pooled_sse": 3660.1435,
-      "mean_std": 5.5861,
-      "tr_cov": 2045470.65,
-      "max_rhat": 1.000745
-    }
-  }
-}
---- neg-spmyula verifier/reward.txt ---
-0.000000
+--- verifier/reward.txt ---
+1.000000

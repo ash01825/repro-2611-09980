@@ -1,0 +1,26 @@
+schema_version = "1.4"
+artifacts = ["/app/sampler.py"]
+
+[task]
+name = "pimla/eval-03-pimla-picard-moreau"
+version = "1.0.0"
+description = "Held-out Algorithm 1 Picard P-IMLA_lambda sampler with M-norm Moreau envelope g^{lambda, M}."
+keywords = ["bayesian-imaging", "mcmc", "p-imla", "moreau-envelope", "picard"]
+
+[metadata]
+author_name = "Ashutosh"
+difficulty = "hard"
+category = "scientific-computing"
+
+[agent]
+timeout_sec = 300.0
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 4096
+workdir = "/app"

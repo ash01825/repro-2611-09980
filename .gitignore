@@ -3,4 +3,5 @@ __pycache__/
 .idea/
 *.pt
 *.npz
+!harbor_env/tasks/**/tests/ref_data.npz
 /tmp/
