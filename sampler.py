@@ -2,10 +2,14 @@
 
 import math
 import time
+from typing import Sequence
 import numpy as np
 import torch
 
-from config import JP_CHECKPOINTS
+try:
+    from config import JP_CHECKPOINTS
+except ImportError:
+    JP_CHECKPOINTS = (10, 20, 50, 100, 200, 500, 1000, 2000)
 from operators import DeconvOperators
 
 
@@ -45,7 +49,7 @@ def compute_jp_certificate(
 
 def run_jp_imla_chain(
     ops: DeconvOperators,
-    x_gt: torch.Tensor,
+    x_gt: torch.Tensor | None,
     y: torch.Tensor,
     h_data_hat: torch.Tensor,
     n_iters: int = 2000,
@@ -123,7 +127,7 @@ def run_jp_imla_chain(
         sum_x += x64
         sum_x2 += x64 * x64
 
-        if it in ckpt_set:
+        if it in ckpt_set and x_gt is not None:
             mean_now = sum_x / float(it)
             diff = mean_now - x_gt.to(torch.float64)
             ckpt_sse[it] = float(torch.sum(diff * diff))
@@ -152,4 +156,65 @@ def run_jp_imla_chain(
         "sum_x2": sum_x2.cpu().numpy(),
         "ckpt_sse": ckpt_sse,
         "scalars": scalars,
+    }
+
+
+def sample_chains(
+    ops: DeconvOperators,
+    y: torch.Tensor,
+    h_data_hat: torch.Tensor,
+    n_chains: int = 4,
+    n_iters: int = 2000,
+    seeds: Sequence[int] | None = None,
+) -> dict[str, object]:
+    """Run `n_chains` independent cold-start (X_0 = 0) chains on 256x256 TV deconvolution.
+
+    Args:
+        ops: Pre-built DeconvOperators instance specifying A, H, M, D, and parameters.
+        y: Observed blurred + noisy 2D image tensor of shape (n, n).
+        h_data_hat: Precomputed rfft2(A^T y / sigma_noise^2) of shape (n, n // 2 + 1).
+        n_chains: Number of independent Markov chains to run.
+        n_iters: Number of outer sampling iterations per chain.
+        seeds: Optional sequence of integer RNG seeds (length n_chains).
+
+    Returns:
+        Dictionary containing:
+            - "sum_x": float64 ndarray of shape (n_chains, n, n)
+            - "sum_x2": float64 ndarray of shape (n_chains, n, n)
+            - "n_iters": int equal to n_iters
+    """
+    if n_chains < 1:
+        raise ValueError(f"n_chains must be >= 1, got {n_chains}")
+    if n_iters < 1:
+        raise ValueError(f"n_iters must be >= 1, got {n_iters}")
+    if seeds is None:
+        seed_list = list(range(n_chains))
+    else:
+        seed_list = [int(s) for s in seeds]
+        if len(seed_list) != n_chains:
+            raise ValueError(f"Expected {n_chains} seeds, got {len(seed_list)}")
+
+    sum_x_list = []
+    sum_x2_list = []
+    for seed in seed_list:
+        out = run_jp_imla_chain(
+            ops=ops,
+            x_gt=None,
+            y=y,
+            h_data_hat=h_data_hat,
+            n_iters=n_iters,
+            delta=0.141,
+            k_admm=12,
+            rho_a=3.0,
+            seed=seed,
+            checkpoints=(),
+            scalar_stride=n_iters + 1,
+        )
+        sum_x_list.append(out["sum_x"])
+        sum_x2_list.append(out["sum_x2"])
+
+    return {
+        "sum_x": np.stack(sum_x_list, axis=0).astype(np.float64),
+        "sum_x2": np.stack(sum_x2_list, axis=0).astype(np.float64),
+        "n_iters": int(n_iters),
     }

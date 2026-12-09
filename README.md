@@ -25,3 +25,20 @@ conda run --no-capture-output -n neruips modal run modal_reproduce.py --mode smo
 # Step 2: Full 3-phantom parallel Modal run (16 chains x 3 methods = 48 chains)
 conda run --no-capture-output -n neruips modal run modal_reproduce.py --mode full
 ```
+
+## Harbor RL Environment (`harbor_env/tasks/jp-imla-2611-09980/`)
+Packaged as a Harbor GPU task with a separate verifier container (`verifier.environment_mode = "separate"`), continuous SSE-scaled reward in `[0.0, 1.0]`, and strict `0.0` gating on posterior spread (`0.6 <= <sigma_hat> <= 2.5`) and multi-chain mixing (`max R_hat <= 1.05`):
+
+```bash
+# Static task validation
+conda run -n neruips harbor lint harbor_env/tasks/jp-imla-2611-09980
+
+# Oracle canary on Modal L4 GPU (expected reward ≈ 1.0)
+conda run --no-capture-output -n neruips harbor run -p harbor_env/tasks/jp-imla-2611-09980 --env modal --agent oracle
+
+# Negative check with unimplemented stub (expected reward = 0.0)
+conda run --no-capture-output -n neruips harbor run -p harbor_env/tasks/jp-imla-2611-09980 --env modal --agent nop
+```
+
+Verified canary and negative check logs are recorded in `logs/harbor_canary.log`.
+

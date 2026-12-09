@@ -1,0 +1,28 @@
+schema_version = "1.4"
+artifacts = ["/app/sampler.py"]
+
+[task]
+name = "jp-imla/2611-09980"
+version = "1.0.0"
+description = "Implement a fast, well-calibrated posterior sampler for ill-conditioned non-smooth TV Bayesian image deconvolution."
+keywords = ["bayesian-imaging", "mcmc", "langevin", "preconditioning", "total-variation", "gpu"]
+
+[metadata]
+author_name = "Ashutosh"
+difficulty = "hard"
+category = "scientific-computing"
+
+[agent]
+timeout_sec = 600.0
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 4
+memory_mb = 8192
+gpus = 1
+gpu_types = ["L4"]
+workdir = "/app"
