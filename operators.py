@@ -40,13 +40,26 @@ class DeconvOperators:
         rho_tv: float = 0.3,
         device: str | torch.device = "cpu",
         dtype: torch.dtype = torch.float64,
+        preconditioner: str = "H",
+        eta_M: float | None = None,
+        M_hat_override: torch.Tensor | None = None,
     ) -> "DeconvOperators":
         dev = torch.device(device)
         kern = torch.from_numpy(gaussian_kernel_2d(size, sigma_blur)).to(device=dev, dtype=dtype)
         # Kernel is symmetric around (0,0), so rfft2 is real up to 1e-16
         A_hat = torch.fft.rfft2(kern).real
         H_hat = (A_hat ** 2) / (sigma_noise ** 2) + eta_ridge
-        M_hat = H_hat.clone()
+        if M_hat_override is not None:
+            M_hat = M_hat_override.to(device=dev, dtype=dtype).clone()
+        elif preconditioner == "H":
+            M_hat = H_hat.clone()
+        elif preconditioner == "I":
+            M_hat = torch.ones_like(H_hat)
+        elif preconditioner == "damped":
+            eta_m_val = 10.0 * eta_ridge if eta_M is None else float(eta_M)
+            M_hat = (A_hat ** 2) / (sigma_noise ** 2) + eta_m_val
+        else:
+            raise ValueError(f"Unknown preconditioner mode: {preconditioner!r}")
         M_inv_sqrt_hat = torch.rsqrt(M_hat)
 
         ky = torch.fft.fftfreq(size, device=dev, dtype=dtype) * (2.0 * math.pi)
@@ -119,6 +132,16 @@ class DeconvOperators:
 
     def tv_val(self, x: torch.Tensor) -> float:
         return float(self.rho_tv * torch.sum(torch.abs(self.grad_D(x))))
+
+    @property
+    def m_M(self) -> float:
+        """Minimum generalized eigenvalue min_k (H_hat_k / M_hat_k)."""
+        return float(torch.min(self.H_hat / self.M_hat))
+
+    @property
+    def L_M(self) -> float:
+        """Maximum generalized eigenvalue max_k (H_hat_k / M_hat_k)."""
+        return float(torch.max(self.H_hat / self.M_hat))
 
     def m_norm_sq(self, v: torch.Tensor) -> float:
         v_hat = torch.fft.rfft2(v)

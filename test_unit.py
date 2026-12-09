@@ -100,10 +100,23 @@ def test_metrics() -> None:
     assert math.isclose(compute_psnr(x_star + 1.0, x_star), 0.0)
 
 
+def test_general_preconditioner_m_neq_h() -> None:
+    ops = DeconvOperators.build(
+        32, 2.0, 0.05, 1e-3, 0.3, device="cpu", dtype=torch.float64,
+        preconditioner="damped", eta_M=1e-2,
+    )
+    assert ops.m_M < 0.2 and abs(ops.L_M - 1.0) < 1e-3
+    x_star = get_phantom("geometric", 32)
+    x_gt, y, h_data_hat = ops.make_observation(x_star, 7)
+    out = run_jp_imla_chain(ops, x_gt, y, h_data_hat, n_iters=20, seed=1, checkpoints=(10, 20))
+    assert out["ckpt_sse"][20] < out["ckpt_sse"][10]
+
+
 if __name__ == "__main__":
     test_phantoms()
     test_operators()
     test_jp_certificate_decreases()
     test_jp_short_chain()
+    test_general_preconditioner_m_neq_h()
     test_metrics()
     print("All unit tests passed!")

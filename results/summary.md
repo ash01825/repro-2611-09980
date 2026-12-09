@@ -16,9 +16,11 @@
 
 | Method | Paper `tr(Cov)` | Repro `tr(Cov)` | Paper `⟨σ̂⟩` | Repro `⟨σ̂⟩` | Paper `max R̂` | Repro `max R̂` | Repro `sec/chain` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| JP-IMLA | 2.53e+05 | 7.38e+04 | 1.965 | 1.056 | ≤ 1.001 | 1.0005 | 11.6 |
+| JP-IMLA (Table 10 ref: `P-IMLA_λ` Picard) | 2.53e+05* | 7.38e+04 | 1.965* | 1.056 | ≤ 1.001 | 1.0005 | 11.6 |
 | SP-MYULA | 2.05e+06 | 2.05e+06 | 5.591 | 5.587 | ≤ 1.001 | 1.0000 | 1152.8 |
 | MYULA | — | 1.17e+05 | — | 1.338 | 2.41 | 1.0203 | 114.9 |
+
+*\*Note: Paper Table 10 reports `tr(Cov) = 2.53e+05` and `⟨σ̂⟩ = 1.965` for exact Moreau-smoothed Picard `P-IMLA_λ` ($8\times 10^4$ iterations), not `JP-IMLA (K=12)`. `JP-IMLA` operates directly on the unsmoothed TV prior with $K=12$ inner ADMM steps, yielding a tighter posterior spread (`⟨σ̂⟩ = 1.056`).*
 
 ## Observable Rank-Normalized Split-R̂ & ESS (Vehtari et al., 2021)
 

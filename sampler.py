@@ -33,7 +33,7 @@ def compute_jp_certificate(
     grad_F = ops.apply_H(x_k) - torch.fft.irfft2(h_data_hat, s=(ops.size, ops.size)) + (1.0 / tau) * ops.apply_M(x_k - w)
     a_k = grad_F + ops.div_DT(y_k)
     c_k = float(ops.rho_tv * torch.sum(torch.abs(dx_k)) - torch.sum(y_k * dx_k))
-    mu_prox = 1.0 + 1.0 / tau
+    mu_prox = ops.m_M + 1.0 / tau
     a_norm_sq = ops.m_inv_norm_sq(a_k)
     U_k = max(0.0, c_k + a_norm_sq / (2.0 * mu_prox))
     prox_err_bound = math.sqrt(2.0 * U_k / mu_prox)
@@ -68,8 +68,8 @@ def run_jp_imla_chain(
     sqrt_tau = math.sqrt(tau)
     thresh = ops.rho_tv / rho_a
 
-    # Precomputed Fourier denominator for (H + (1/tau)M + rho_a D^T D) with M = H
-    inv_denom = 1.0 / ((1.0 + 1.0 / tau) * ops.H_hat + rho_a * ops.dtd_hat)
+    # Precomputed Fourier denominator for (H + (1/tau)M + rho_a D^T D) for general M > 0
+    inv_denom = 1.0 / (ops.H_hat + (1.0 / tau) * ops.M_hat + rho_a * ops.dtd_hat)
     inv_tau_M_hat = (1.0 / tau) * ops.M_hat
 
     # High-frequency mask |k| > n/4 on rfft2 grid for scalar observable tracking (App. D.2/D.3)
