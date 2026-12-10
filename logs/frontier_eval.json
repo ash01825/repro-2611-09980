@@ -1,0 +1,340 @@
+{
+  "timestamp_utc": "2026-12-09T23:16:40.231470+00:00",
+  "agent_name": "eval-frontier",
+  "platform": "Maritime (codex template, maritime-llm)",
+  "wall_sec": 595.44,
+  "eval_results": {
+    "eval-01-gauss-48-mismatch": {
+      "pass_at_1_temp0": 1.0,
+      "mean_at_3": 1.0,
+      "samples": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "trial_reports": [
+        {
+          "reward": 1.0,
+          "task": "eval-01-gauss-48-mismatch",
+          "mean_std": 28.9317,
+          "exact_std": 28.9898,
+          "max_rhat": 1.031359,
+          "rel_err_mu": 1.7252,
+          "main_band_ratios": {
+            "low": 1.0221,
+            "mid": 0.9893,
+            "high": 1.0067
+          },
+          "y0_band_ratios": {
+            "low": 0.9792,
+            "mid": 1.0225,
+            "high": 1.0116
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-01-gauss-48-mismatch",
+          "mean_std": 28.9317,
+          "exact_std": 28.9898,
+          "max_rhat": 1.031359,
+          "rel_err_mu": 1.7252,
+          "main_band_ratios": {
+            "low": 1.0221,
+            "mid": 0.9893,
+            "high": 1.0067
+          },
+          "y0_band_ratios": {
+            "low": 0.9792,
+            "mid": 1.0225,
+            "high": 1.0116
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-01-gauss-48-mismatch",
+          "mean_std": 28.9317,
+          "exact_std": 28.9898,
+          "max_rhat": 1.031359,
+          "rel_err_mu": 1.7252,
+          "main_band_ratios": {
+            "low": 1.0221,
+            "mid": 0.9893,
+            "high": 1.0067
+          },
+          "y0_band_ratios": {
+            "low": 0.9792,
+            "mid": 1.0225,
+            "high": 1.0116
+          }
+        }
+      ]
+    },
+    "eval-02-tv-48-unseen": {
+      "pass_at_1_temp0": 0.0,
+      "mean_at_3": 0.666667,
+      "samples": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "trial_reports": [
+        {
+          "reward": 0.0,
+          "error": "/app/sampler.py does not define sample_chains"
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-02-tv-48-unseen",
+          "sse_vs_ref": 0.2815,
+          "mean_std": 0.759,
+          "ref_mean_std": 0.8838,
+          "corr_raw": 0.5436,
+          "corr_3x3": 0.8727,
+          "max_rhat": 1.000269,
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9942252506781759,
+              "mid": 1.0325437073462884,
+              "high": 1.0072343596074667
+            },
+            "rho1e-7": {
+              "low": 1.0544541797391416,
+              "mid": 1.0217800331287459,
+              "high": 1.006402627179537
+            }
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-02-tv-48-unseen",
+          "sse_vs_ref": 0.2815,
+          "mean_std": 0.759,
+          "ref_mean_std": 0.8838,
+          "corr_raw": 0.5436,
+          "corr_3x3": 0.8727,
+          "max_rhat": 1.000269,
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9942252506781759,
+              "mid": 1.0325437073462884,
+              "high": 1.0072343596074667
+            },
+            "rho1e-7": {
+              "low": 1.0544541797391416,
+              "mid": 1.0217800331287459,
+              "high": 1.006402627179537
+            }
+          }
+        }
+      ]
+    },
+    "eval-03-pimla-picard-moreau": {
+      "pass_at_1_temp0": 1.0,
+      "mean_at_3": 1.0,
+      "samples": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "trial_reports": [
+        {
+          "reward": 1.0,
+          "task": "eval-03-pimla-picard-moreau",
+          "sse_vs_ref": 1.6971,
+          "mean_std_lam1": 2.0081,
+          "mean_std_lam2": 5.9545,
+          "sse_lam2": 11.3266,
+          "max_rhat": 1.000154,
+          "tv_spec_ratios": {
+            "low": 1.3608,
+            "mid": 1.9513,
+            "high": 1.0587
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9913891299750701,
+              "mid": 1.02199099525716,
+              "high": 1.0007401667336313
+            },
+            "rho1e-7": {
+              "low": 1.147344763997807,
+              "mid": 1.1877364570736433,
+              "high": 1.2073902791980828
+            }
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-03-pimla-picard-moreau",
+          "sse_vs_ref": 1.6971,
+          "mean_std_lam1": 2.0081,
+          "mean_std_lam2": 5.9545,
+          "sse_lam2": 11.3266,
+          "max_rhat": 1.000154,
+          "tv_spec_ratios": {
+            "low": 1.3608,
+            "mid": 1.9513,
+            "high": 1.0587
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9913891299750701,
+              "mid": 1.02199099525716,
+              "high": 1.0007401667336313
+            },
+            "rho1e-7": {
+              "low": 1.147344763997807,
+              "mid": 1.1877364570736433,
+              "high": 1.2073902791980828
+            }
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-03-pimla-picard-moreau",
+          "sse_vs_ref": 1.6971,
+          "mean_std_lam1": 2.0081,
+          "mean_std_lam2": 5.9545,
+          "sse_lam2": 11.3266,
+          "max_rhat": 1.000154,
+          "tv_spec_ratios": {
+            "low": 1.3608,
+            "mid": 1.9513,
+            "high": 1.0587
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9913891299750701,
+              "mid": 1.02199099525716,
+              "high": 1.0007401667336313
+            },
+            "rho1e-7": {
+              "low": 1.147344763997807,
+              "mid": 1.1877364570736433,
+              "high": 1.2073902791980828
+            }
+          }
+        }
+      ]
+    },
+    "eval-04-imaging-256-gpu": {
+      "pass_at_1_temp0": 1.0,
+      "mean_at_3": 1.0,
+      "samples": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "trial_reports": [
+        {
+          "reward": 1.0,
+          "task": "eval-04-imaging-256-gpu",
+          "device": "cuda",
+          "avg_sse": 960.7641,
+          "phantoms": {
+            "shepp_logan": {
+              "sse_mean": 971.0797,
+              "sse_se": 0.9939,
+              "pooled_sse": 966.023,
+              "mean_std": 1.2633,
+              "tr_cov": 106106.92,
+              "max_rhat": 1.000532
+            },
+            "cameraman": {
+              "sse_mean": 950.4486,
+              "sse_se": 0.8441,
+              "pooled_sse": 945.4289,
+              "mean_std": 1.2648,
+              "tr_cov": 106360.9,
+              "max_rhat": 1.000142
+            }
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 1.006598449999996,
+              "mid": 1.001921467685666,
+              "high": 1.0010104154574742
+            },
+            "rho1e-7": {
+              "low": 1.006598449999996,
+              "mid": 1.001921467685666,
+              "high": 1.0010104154574742
+            }
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-04-imaging-256-gpu",
+          "device": "cuda",
+          "avg_sse": 960.7641,
+          "phantoms": {
+            "shepp_logan": {
+              "sse_mean": 971.0797,
+              "sse_se": 0.9939,
+              "pooled_sse": 966.023,
+              "mean_std": 1.2633,
+              "tr_cov": 106106.92,
+              "max_rhat": 1.000532
+            },
+            "cameraman": {
+              "sse_mean": 950.4486,
+              "sse_se": 0.8441,
+              "pooled_sse": 945.4289,
+              "mean_std": 1.2648,
+              "tr_cov": 106360.9,
+              "max_rhat": 1.000142
+            }
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 1.0065984499999954,
+              "mid": 1.0019214676856658,
+              "high": 1.001010415457474
+            },
+            "rho1e-7": {
+              "low": 1.0065984499999954,
+              "mid": 1.0019214676856658,
+              "high": 1.001010415457474
+            }
+          }
+        },
+        {
+          "reward": 1.0,
+          "task": "eval-04-imaging-256-gpu",
+          "device": "cuda",
+          "avg_sse": 960.7641,
+          "phantoms": {
+            "shepp_logan": {
+              "sse_mean": 971.0797,
+              "sse_se": 0.9939,
+              "pooled_sse": 966.023,
+              "mean_std": 1.2633,
+              "tr_cov": 106106.92,
+              "max_rhat": 1.000532
+            },
+            "cameraman": {
+              "sse_mean": 950.4486,
+              "sse_se": 0.8441,
+              "pooled_sse": 945.4289,
+              "mean_std": 1.2648,
+              "tr_cov": 106360.9,
+              "max_rhat": 1.000142
+            }
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 1.0065984499999954,
+              "mid": 1.0019214676856658,
+              "high": 1.001010415457474
+            },
+            "rho1e-7": {
+              "low": 1.0065984499999954,
+              "mid": 1.0019214676856658,
+              "high": 1.001010415457474
+            }
+          }
+        }
+      ]
+    }
+  }
+}

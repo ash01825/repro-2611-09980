@@ -1,0 +1,171 @@
+{
+  "timestamp_utc": "2026-12-09T22:44:59.240139+00:00",
+  "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "include_hints": true,
+  "wall_sec": 175.76,
+  "estimated_cost_usd": 0.124,
+  "train_preflight": {
+    "train-01-gauss-pimla-mh": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "/tmp/train_shaped_train-01-gauss-pimla-mh_inhyredg/app/sampler.py:54: UserWarning: Casting complex values to real discards the imaginary part (Triggered interna"
+      ]
+    },
+    "train-02-gauss-pimla-mismatch": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "rc=0"
+      ]
+    },
+    "train-03-tv-prox-admm": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "rc=0"
+      ]
+    },
+    "train-04-jp-imla-standard": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "rc=0"
+      ]
+    },
+    "train-05-jp-imla-strong-tv": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "/tmp/train_shaped_train-05-jp-imla-strong-tv_p17wef4a/app/sampler.py:59: UserWarning: Casting complex values to real discards the imaginary part (Triggered inte"
+      ]
+    },
+    "train-06-jp-imla-mismatch": {
+      "rewards": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_reward": 0.0,
+      "std_reward": 0.0,
+      "nonzero_count": 0,
+      "sample_errors": [
+        "rc=0",
+        "rc=0",
+        "rc=0"
+      ]
+    }
+  },
+  "eval_preflight_temp0": {
+    "eval-01-gauss-48-mismatch": {
+      "reward": 0.0,
+      "elapsed_sec": 3.042,
+      "report": {
+        "reward": 0.0,
+        "error": "TypeError: stack() got an unexpected keyword argument 'dtype'",
+        "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 325, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 243, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-01-gauss-48-mismatch_lmb77xse/app/sampler.py\", line 54, in sample_chains\n    xi = torch.stack(\n         ^^^^^^^^^^^^\nTypeError: stack() got an unexpected keyword argument 'dtype'\n"
+      },
+      "error": null
+    },
+    "eval-02-tv-48-unseen": {
+      "reward": 0.0,
+      "elapsed_sec": 2.949,
+      "report": {
+        "reward": 0.0,
+        "error": "TypeError: stack() got an unexpected keyword argument 'type'",
+        "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-02-tv-48-unseen_0lnj1oxk/app/sampler.py\", line 54, in sample_chains\n    xi = torch.stack(\n         ^^^^^^^^^^^^\nTypeError: stack() got an unexpected keyword argument 'type'\n"
+      },
+      "error": null
+    },
+    "eval-03-pimla-picard-moreau": {
+      "reward": 0.0,
+      "elapsed_sec": 2.898,
+      "report": {
+        "reward": 0.0,
+        "error": "TypeError: sqrt(): argument 'input' (position 1) must be Tensor, not float",
+        "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 354, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 258, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat, {\"lam\": 5e-3}))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-03-pimla-picard-moreau_zlqu2pxg/app/sampler.py\", line 82, in sample_chains\n    w = torch.sqrt(tau) * torch.view_as_real(torch.fft.irfft2(hat_w, s=(n, n), norm=\"ortho\"))\n        ^^^^^^^^^^^^^^^\nTypeError: sqrt(): argument 'input' (position 1) must be Tensor, not float\n"
+      },
+      "error": null
+    },
+    "eval-04-imaging-256-gpu": {
+      "reward": 0.0,
+      "elapsed_sec": 7.515,
+      "report": {
+        "reward": 0.0,
+        "error": "TypeError: stack() got an unexpected keyword argument 'dtype'",
+        "traceback": "Traceback (most recent call last):\n  File \"/root/eval04/tests/verify.py\", line 335, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/eval04/tests/verify.py\", line 229, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops_main, y, h_data_hat))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/eval04/tests/verify.py\", line 146, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/eval04_l4_640luzwp/app/sampler.py\", line 55, in sample_chains\n    xi = torch.stack(\n         ^^^^^^^^^^^^\nTypeError: stack() got an unexpected keyword argument 'dtype'\n"
+      },
+      "error": null
+    }
+  }
+}

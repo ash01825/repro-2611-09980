@@ -1,0 +1,213 @@
+{
+  "timestamp_utc": "2026-12-10T00:22:02.240478+00:00",
+  "base_7b": {
+    "timestamp_utc": "2026-12-10T00:19:48.529384+00:00",
+    "model_tag": "base_7b",
+    "model_path_or_id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "include_hints": true,
+    "wall_sec": 153.5,
+    "estimated_cost_usd": 0.112,
+    "eval_results": {
+      "eval-01-gauss-48-mismatch": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "error": "TypeError: zeros() got an unexpected keyword argument 'generator'",
+          "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 325, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 243, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-01-gauss-48-mismatch/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-01-gauss-48-mismatch_nauc2n11/app/sampler.py\", line 47, in sample_chains\n    X = torch.zeros((n, n), dtype=dtype, device=device, generator=generator)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: zeros() got an unexpected keyword argument 'generator'\n"
+        },
+        "det_error": null
+      },
+      "eval-02-tv-48-unseen": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "error": "TypeError: DeconvOperators.apply_H() missing 1 required positional argument: 'x'",
+          "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 352, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 246, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-02-tv-48-unseen/tests/verify.py\", line 185, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-02-tv-48-unseen_914nwg36/app/sampler.py\", line 66, in sample_chains\n    a = ops.apply_H() * X - h_data_hat + tau**-1 * ops.apply_M(X - w) + ops.div_DT(u)\n        ^^^^^^^^^^^^^\nTypeError: DeconvOperators.apply_H() missing 1 required positional argument: 'x'\n"
+        },
+        "det_error": null
+      },
+      "eval-03-pimla-picard-moreau": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "error": "RuntimeError: The size of tensor a (32) must match the size of tensor b (17) at non-singleton dimension 1",
+          "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 354, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 258, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat, {\"lam\": 5e-3}))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-03-pimla-picard-moreau_1lwwijen/app/sampler.py\", line 54, in sample_chains\n    u = ops.apply_M_inv(ops.apply_H(p) + ops.apply_M(w) - h_data_hat) / (ops.apply_H(p) + ops.apply_M(p))\n                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~\nRuntimeError: The size of tensor a (32) must match the size of tensor b (17) at non-singleton dimension 1\n"
+        },
+        "det_error": null
+      },
+      "eval-04-imaging-256-gpu": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "error": "ImportError: cannot import name 'compute_R' from 'metrics' (/tmp/eval04_l4_ky7dmyfx/app/metrics.py)",
+          "traceback": "Traceback (most recent call last):\n  File \"/root/eval04/tests/verify.py\", line 335, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/eval04/tests/verify.py\", line 201, in evaluate\n    import sampler\n  File \"/tmp/eval04_l4_ky7dmyfx/app/sampler.py\", line 5, in <module>\n    from metrics import compute_sse, compute_posterior_spread, compute_R\nImportError: cannot import name 'compute_R' from 'metrics' (/tmp/eval04_l4_ky7dmyfx/app/metrics.py)\n"
+        },
+        "det_error": null
+      }
+    }
+  },
+  "grpo_7b": {
+    "timestamp_utc": "2026-12-10T00:22:02.002449+00:00",
+    "model_tag": "grpo_7b",
+    "model_path_or_id": "/vol/grpo_merged_bf16",
+    "include_hints": true,
+    "wall_sec": 132.99,
+    "estimated_cost_usd": 0.1,
+    "eval_results": {
+      "eval-01-gauss-48-mismatch": {
+        "pass_at_1_temp0": 1.0,
+        "mean_at_3_temp07": 0.666667,
+        "samples_temp07": [
+          0.0,
+          1.0,
+          1.0
+        ],
+        "det_report": {
+          "reward": 1.0,
+          "task": "eval-01-gauss-48-mismatch",
+          "mean_std": 28.9317,
+          "exact_std": 28.9898,
+          "max_rhat": 1.031359,
+          "rel_err_mu": 1.7252,
+          "main_band_ratios": {
+            "low": 0.9902,
+            "mid": 0.9838,
+            "high": 1.0008
+          },
+          "y0_band_ratios": {
+            "low": 0.9746,
+            "mid": 1.0038,
+            "high": 1.0086
+          }
+        },
+        "det_error": null
+      },
+      "eval-02-tv-48-unseen": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "task": "eval-02-tv-48-unseen",
+          "gate_failures": [
+            "mean_std=23.2214 outside [0.60, 1.40]*ref (0.8838)",
+            "max_rhat=1.1747 > 1.05",
+            "spatial std corr_3x3=-0.0331 < 0.5",
+            "spatial std corr_raw=-0.0118 < 0.22"
+          ],
+          "sse_vs_ref": 37291.8197,
+          "mean_std": 23.2214,
+          "ref_mean_std": 0.8838,
+          "corr_raw": -0.0118,
+          "corr_3x3": -0.0331,
+          "max_rhat": 1.174676,
+          "spectral_probes": {
+            "rho0": {
+              "low": 0.9870684247478388,
+              "mid": 1.0082698481596926,
+              "high": 1.003585759458541
+            },
+            "rho1e-7": {
+              "low": 1.0315971850455294,
+              "mid": 1.0205740409746773,
+              "high": 1.0060957015142695
+            }
+          }
+        },
+        "det_error": null
+      },
+      "eval-03-pimla-picard-moreau": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "error": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x17 and 32x32)",
+          "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 354, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 258, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat, {\"lam\": 5e-3}))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-03-pimla-picard-moreau_weelp0ou/app/sampler.py\", line 57, in sample_chains\n    rhs_hat[0] = rhs_hat[0] + sqrt_tau * ops.M_inv_sqrt_hat @ xi\n                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~\nRuntimeError: mat1 and mat2 shapes cannot be multiplied (32x17 and 32x32)\n"
+        },
+        "det_error": null
+      },
+      "eval-04-imaging-256-gpu": {
+        "pass_at_1_temp0": 0.0,
+        "mean_at_3_temp07": 0.0,
+        "samples_temp07": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "det_report": {
+          "reward": 0.0,
+          "task": "eval-04-imaging-256-gpu",
+          "device": "cuda",
+          "gate_failures": [
+            "shepp_logan: spread <sigma_hat>=27.2657 outside [0.6, 2.5]",
+            "cameraman: spread <sigma_hat>=27.2635 outside [0.6, 2.5]"
+          ],
+          "phantoms": {
+            "shepp_logan": {
+              "sse_mean": 1293815.6214,
+              "sse_se": 683.6851,
+              "pooled_sse": 1275426.0517,
+              "mean_std": 27.2657,
+              "tr_cov": 48723736.72,
+              "max_rhat": 1.00191
+            },
+            "cameraman": {
+              "sse_mean": 1293829.5646,
+              "sse_se": 462.7822,
+              "pooled_sse": 1275616.5875,
+              "mean_std": 27.2635,
+              "tr_cov": 48715807.7,
+              "max_rhat": 1.001878
+            }
+          },
+          "spectral_probes": {
+            "rho0": {
+              "low": 1.0096733009003986,
+              "mid": 0.9962619626011251,
+              "high": 1.0000544790627313
+            },
+            "rho1e-7": {
+              "low": 1.0096733009003986,
+              "mid": 0.9962619626011251,
+              "high": 1.0000544790627313
+            }
+          }
+        },
+        "det_error": null
+      }
+    }
+  }
+}
