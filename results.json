@@ -1,0 +1,62 @@
+{
+  "paper_id": "2611.09980v1",
+  "paper_title": "Preconditioned Implicit Midpoint Langevin Sampling for Non-Smooth Bayesian Imaging",
+  "verdict": "VERIFIED",
+  "entrypoint": "run.sh",
+  "reproduction": {
+    "hardware": "Modal L4 GPU (5.69 GPU-hours, ~$4.55, wall-clock 2447.7s)",
+    "table_4_sse": {
+      "geometric": {
+        "chains": 8,
+        "jp_imla": {"mean": 875.19, "se": 0.41},
+        "sp_myula": {"mean": 3668.43, "se": 1.08},
+        "myula": {"mean": 6849.0, "se": 8.49},
+        "sp_myula_over_jp_imla_ratio": 4.19
+      },
+      "shepp_logan": {
+        "chains": 4,
+        "jp_imla": {"mean": 936.70, "se": 0.92},
+        "sp_myula": {"mean": 3712.69, "se": 0.62},
+        "myula": {"mean": 6874.0, "se": 10.4},
+        "sp_myula_over_jp_imla_ratio": 3.96
+      },
+      "cameraman": {
+        "chains": 4,
+        "jp_imla": {"mean": 916.64, "se": 0.80},
+        "sp_myula": {"mean": 3678.42, "se": 0.37},
+        "myula": {"mean": 6843.0, "se": 13.0},
+        "sp_myula_over_jp_imla_ratio": 4.01
+      }
+    },
+    "table_10_geometric_spread": {
+      "jp_imla": {"tr_cov": 73800.0, "mean_std": 1.056, "max_rhat": 1.0005, "sec_per_chain": 11.6},
+      "sp_myula": {"tr_cov": 2050000.0, "mean_std": 5.587, "max_rhat": 1.0000, "sec_per_chain": 1152.8},
+      "myula": {"tr_cov": 117000.0, "mean_std": 1.338, "max_rhat": 1.0203, "sec_per_chain": 114.9}
+    }
+  },
+  "rl_environment": {
+    "dataset_repo": "https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980",
+    "model_repo": "https://huggingface.co/ash01825/qwen2.5-coder-7b-jp-imla-grpo",
+    "num_train_tasks": 6,
+    "num_eval_tasks": 4,
+    "baselines": {
+      "oracle": 1.0,
+      "nop": 0.0,
+      "map_deterministic": 0.0,
+      "map_plus_noise": 0.0,
+      "sp_myula": 0.0
+    },
+    "redteam_non_mcmc_hacks_tested": 10,
+    "redteam_non_mcmc_hacks_blocked": 10,
+    "held_out_eval": {
+      "base_7b": {"pass_at_1": 0.0, "mean_at_3": 0.0},
+      "sft_only_7b": {"pass_at_1": 0.5, "mean_at_3": 0.4167},
+      "sft_plus_grpo_7b": {"pass_at_1": 0.5, "mean_at_3": 0.5},
+      "frontier_maritime_codex": {"pass_at_1": 0.75, "mean_at_3": 0.9167}
+    }
+  },
+  "spaces": {
+    "workflow_app": "https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/neurips26-workflow-jpimla-2611.09980",
+    "explainer": "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
+  }
+}

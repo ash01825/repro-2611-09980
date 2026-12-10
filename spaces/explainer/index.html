@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Variance Trap — P-IMLA vs Explicit Langevin</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131a2e;
+    --border: #25304d;
+    --text: #e6ecf8;
+    --muted: #93a3c4;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 18px;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  header h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.01em; }
+  header p { font-size: 0.84rem; color: var(--muted); }
+  header a { color: var(--accent); text-decoration: none; }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 0.82rem; }
+  .ctrl-head strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, select {
+    background: #1d2742;
+    color: var(--text);
+    border: 1px solid #324168;
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: #0f4c5c; border-color: #2dd4bf; font-weight: 600; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 360px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title { font-size: 0.94rem; font-weight: 650; }
+  .badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .badge-bad { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
+  .math-line {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    min-height: 290px;
+    max-height: 410px;
+    background: #080c18;
+    border-radius: 8px;
+    border: 1px solid #1e2944;
+    display: block;
+  }
+  .footer-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .takeaway {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 0.78rem;
+    line-height: 1.38;
+    color: var(--muted);
+  }
+  .takeaway b { color: var(--text); }
+  @media (max-width: 860px) {
+    .controls, .grid, .footer-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>The Variance Trap: Explicit Langevin vs. Implicit Midpoint (<code>arXiv:2611.09980v1</code>)</h1>
+      <p>Target 2D Gaussian valley: <code>&pi;(x) &prop; exp(-&frac12;(x<sub>1</sub><sup>2</sup> + &kappa; x<sub>2</sub><sup>2</sup>))</code> &mdash; dashed ring = true <code>2&sigma;</code> target contour.</p>
+    </div>
+    <p><a href="https://arxiv.org/abs/2611.09980v1" target="_blank">Paper</a> &middot; <a href="https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980" target="_blank">Harbor RL Env</a></p>
+  </header>
+
+  <section class="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-head">
+        <span>Step size <code>&delta;</code> (implicit stability threshold = <code>2.0</code> for explicit Euler)</span>
+        <strong id="deltaVal">1.50</strong>
+      </div>
+      <input id="deltaSlider" type="range" min="0.10" max="2.40" step="0.05" value="1.50" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-head">
+        <span>Valley stretch / condition number <code>&kappa;</code></span>
+        <strong id="kappaVal">25</strong>
+      </div>
+      <input id="kappaSlider" type="range" min="4" max="100" step="1" value="25" />
+    </div>
+    <div class="btn-row">
+      <select id="leftMode" title="Left panel explicit method">
+        <option value="pula">Left: Preconditioned Explicit (P-ULA)</option>
+        <option value="ula">Left: Unpreconditioned Explicit (ULA)</option>
+      </select>
+      <button class="primary" id="btnExact">Jump to &delta; = 2.0 (Exact Cayley)</button>
+      <button id="btnReset">Reseed</button>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title" id="leftTitle">Explicit Euler (P-ULA, M = H)</span>
+        <span class="badge badge-warn" id="leftBadge">VR = --</span>
+      </div>
+      <div class="math-line" id="leftMath">r = 1 - &delta; | exact VR = 1 / (1 - &delta;/2)</div>
+      <canvas id="leftCanvas"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Preconditioned Implicit Midpoint (P-IMLA, M = H)</span>
+        <span class="badge badge-ok" id="rightBadge">VR = 1.000</span>
+      </div>
+      <div class="math-line" id="rightMath">r = (1 - &delta;/2)/(1 + &delta;/2) | ((1-a)&sup2; + 4a)/(1+a)&sup2; &equiv; 1</div>
+      <canvas id="rightCanvas"></canvas>
+    </div>
+  </section>
+
+  <section class="footer-strip">
+    <div class="takeaway">
+      <b>1. Why unpreconditioned ULA stalls:</b> With <code>&kappa; = 25</code>, stability forces <code>&delta; &lt; 2/&kappa;</code>. Along the flat <code>x<sub>1</sub></code> axis, samples barely crawl while <code>x<sub>2</sub></code> hits the wall.
+    </div>
+    <div class="takeaway">
+      <b>2. The P-ULA trap:</b> Preconditioning (<code>M = H</code>) makes curvature <code>1</code> everywhere, <i>but</i> explicit Euler still adds <code>&sigma;&sup2;<sub>emp</sub> / &sigma;&sup2;<sub>true</sub> = 1/(1 - &delta;/2)</code> inflation &mdash; <b>4&times;</b> too wide at <code>&delta;=1.5</code>, exploding at <code>&delta; &ge; 2</code>.
+    </div>
+    <div class="takeaway">
+      <b>3. Cayley cancellation in P-IMLA:</b> Evaluating gradients at the midpoint <code>(X<sub>n</sub>+X<sub>n+1</sub>)/2</code> gives exact variance <code>1.000</code> for <i>every</i> <code>&delta; &gt; 0</code> &mdash; and at <code>&delta; = 2.0</code>, <code>r = 0</code> (1-step exact draws!).
+    </div>
+  </section>
+
+<script>
+(() => {
+  const leftCanvas = document.getElementById("leftCanvas");
+  const rightCanvas = document.getElementById("rightCanvas");
+  const deltaSlider = document.getElementById("deltaSlider");
+  const kappaSlider = document.getElementById("kappaSlider");
+  const deltaVal = document.getElementById("deltaVal");
+  const kappaVal = document.getElementById("kappaVal");
+  const leftMode = document.getElementById("leftMode");
+  const leftTitle = document.getElementById("leftTitle");
+  const leftBadge = document.getElementById("leftBadge");
+  const rightBadge = document.getElementById("rightBadge");
+  const leftMath = document.getElementById("leftMath");
+  const rightMath = document.getElementById("rightMath");
+
+  let randSpare = null;
+  function randn() {
+    if (randSpare !== null) {
+      const v = randSpare;
+      randSpare = null;
+      return v;
+    }
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    const mag = Math.sqrt(-2.0 * Math.log(u));
+    randSpare = mag * Math.sin(2.0 * Math.PI * v);
+    return mag * Math.cos(2.0 * Math.PI * v);
+  }
+
+  const N_PARTICLES = 180;
+  let leftPts = [];
+  let rightPts = [];
+  let stepCount = 0;
+
+  function reseed() {
+    leftPts = [];
+    rightPts = [];
+    stepCount = 0;
+    for (let i = 0; i < N_PARTICLES; i++) {
+      leftPts.push([randn() * 0.4, randn() * 0.4]);
+      rightPts.push([randn() * 0.4, randn() * 0.4]);
+    }
+  }
+
+  function stepSim(delta, kappa, mode) {
+    stepCount++;
+    const stdTrue1 = 1.0;
+    const stdTrue2 = 1.0 / Math.sqrt(kappa);
+
+    // Left: Explicit Euler (P-ULA or ULA)
+    if (mode === "pula") {
+      const r = 1.0 - delta;
+      const noiseScale = Math.sqrt(2.0 * delta);
+      for (let i = 0; i < N_PARTICLES; i++) {
+        let [x1, x2] = leftPts[i];
+        x1 = r * x1 + noiseScale * stdTrue1 * randn();
+        x2 = r * x2 + noiseScale * stdTrue2 * randn();
+        // Clamp only for canvas safety when diverging
+        if (!Number.isFinite(x1) || Math.abs(x1) > 80) x1 = Math.sign(x1 || 1) * 80;
+        if (!Number.isFinite(x2) || Math.abs(x2) > 80) x2 = Math.sign(x2 || 1) * 80;
+        leftPts[i] = [x1, x2];
+      }
+    } else {
+      // Unpreconditioned ULA capped or raw step delta_eff = delta / kappa?
+      // Show actual unpreconditioned step scaled by 1/kappa so user sees slow x1 vs edge x2, OR direct delta_ula = delta / (0.5 * kappa)
+      const dUla = Math.min(delta / kappa, 2.2 / kappa);
+      const r1 = 1.0 - dUla * 1.0;
+      const r2 = 1.0 - dUla * kappa;
+      const ns = Math.sqrt(2.0 * dUla);
+      for (let i = 0; i < N_PARTICLES; i++) {
+        let [x1, x2] = leftPts[i];
+        x1 = r1 * x1 + ns * randn();
+        x2 = r2 * x2 + ns * randn();
+        if (!Number.isFinite(x1) || Math.abs(x1) > 80) x1 = Math.sign(x1 || 1) * 80;
+        if (!Number.isFinite(x2) || Math.abs(x2) > 80) x2 = Math.sign(x2 || 1) * 80;
+        leftPts[i] = [x1, x2];
+      }
+    }
+
+    // Right: P-IMLA (Exact Cayley midpoint, M = H)
+    const a = 0.5 * delta;
+    const rImp = (1.0 - a) / (1.0 + a);
+    const noiseImp = (2.0 * Math.sqrt(a)) / (1.0 + a);
+    for (let i = 0; i < N_PARTICLES; i++) {
+      let [x1, x2] = rightPts[i];
+      x1 = rImp * x1 + noiseImp * stdTrue1 * randn();
+      x2 = rImp * x2 + noiseImp * stdTrue2 * randn();
+      rightPts[i] = [x1, x2];
+    }
+  }
+
+  function stats(pts, kappa) {
+    let sx1 = 0, sx2 = 0, sxx1 = 0, sxx2 = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const x1 = pts[i][0], x2 = pts[i][1];
+      sx1 += x1; sx2 += x2;
+      sxx1 += x1 * x1; sxx2 += x2 * x2;
+    }
+    const n = pts.length;
+    const m1 = sx1 / n, m2 = sx2 / n;
+    const v1 = Math.max(0, sxx1 / n - m1 * m1);
+    const v2 = Math.max(0, sxx2 / n - m2 * m2);
+    const vr1 = v1 / 1.0;
+    const vr2 = v2 / (1.0 / kappa);
+    return { m1, m2, s1: Math.sqrt(v1), s2: Math.sqrt(v2), vrAvg: 0.5 * (vr1 + vr2), vr1, vr2 };
+  }
+
+  function drawPanel(canvas, pts, kappa, color, st) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.floor(rect.width * dpr));
+    const h = Math.max(220, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const viewSpan = 4.2; // +/- 4.2 units along x1
+    const scale = Math.min(w, h) / (2 * viewSpan);
+
+    // Subtle axes
+    ctx.strokeStyle = "#1e2944";
+    ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+    ctx.stroke();
+
+    // True 2-sigma target ellipse
+    const rxTrue = 2.0 * 1.0 * scale;
+    const ryTrue = 2.0 * (1.0 / Math.sqrt(kappa)) * scale;
+    ctx.save();
+    ctx.setLineDash([6 * dpr, 5 * dpr]);
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rxTrue, Math.max(2 * dpr, ryTrue), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Empirical 2-sigma ellipse
+    const rxEmp = Math.min(w * 2, 2.0 * st.s1 * scale);
+    const ryEmp = Math.min(h * 2, 2.0 * st.s2 * scale);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.beginPath();
+    ctx.ellipse(cx + st.m1 * scale, cy - st.m2 * scale, Math.max(2 * dpr, rxEmp), Math.max(2 * dpr, ryEmp), 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Particles
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.78;
+    const rad = 2.6 * dpr;
+    for (let i = 0; i < pts.length; i++) {
+      const px = cx + pts[i][0] * scale;
+      const py = cy - pts[i][1] * scale;
+      if (px >= -10 && px <= w + 10 && py >= -10 && py <= h + 10) {
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1.0;
+
+    // Legend
+    ctx.fillStyle = "#93a3c4";
+    ctx.font = `${11 * dpr}px system-ui, sans-serif`;
+    ctx.fillText("Dashed = True 2σ target | Solid = Empirical 2σ", 10 * dpr, 18 * dpr);
+  }
+
+  function updateUI(delta, kappa, mode, stL, stR) {
+    deltaVal.textContent = delta.toFixed(2);
+    kappaVal.textContent = String(kappa);
+
+    const a = 0.5 * delta;
+    const rImp = (1.0 - a) / (1.0 + a);
+    rightMath.textContent = `r = ${rImp.toFixed(3)} | theoretical VR = 1.000 | empirical VR = ${stR.vrAvg.toFixed(3)}`;
+    rightBadge.textContent = `VR = ${stR.vrAvg.toFixed(2)} (Exact)`;
+    rightBadge.className = "badge badge-ok";
+
+    if (mode === "pula") {
+      leftTitle.textContent = "Explicit Euler (P-ULA, M = H)";
+      if (delta >= 2.0) {
+        leftMath.textContent = `r = ${(1 - delta).toFixed(2)} (|r| >= 1) -> UNSTABLE BLOW-UP`;
+        leftBadge.textContent = "DIVERGED";
+        leftBadge.className = "badge badge-bad";
+      } else {
+        const theoVR = 1.0 / (1.0 - delta / 2.0);
+        leftMath.textContent = `r = ${(1 - delta).toFixed(2)} | theoretical VR = ${theoVR.toFixed(2)}x | empirical VR = ${stL.vrAvg.toFixed(2)}x`;
+        leftBadge.textContent = `VR = ${stL.vrAvg.toFixed(2)}x`;
+        leftBadge.className = theoVR > 1.5 ? "badge badge-bad" : "badge badge-warn";
+      }
+    } else {
+      leftTitle.textContent = "Unpreconditioned Explicit (ULA, M = I)";
+      const dUla = Math.min(delta / kappa, 2.2 / kappa);
+      leftMath.textContent = `step capped at ${dUla.toFixed(4)} = O(1/κ) | flat axis x1 stalls: emp VR1 = ${stL.vr1.toFixed(2)}x`;
+      leftBadge.textContent = `x1 VR = ${stL.vr1.toFixed(2)}x (Stalled)`;
+      leftBadge.className = stL.vr1 < 0.7 ? "badge badge-warn" : "badge badge-ok";
+    }
+  }
+
+  document.getElementById("btnExact").addEventListener("click", () => {
+    deltaSlider.value = "2.00";
+    reseed();
+  });
+  document.getElementById("btnReset").addEventListener("click", reseed);
+  leftMode.addEventListener("change", reseed);
+  kappaSlider.addEventListener("input", reseed);
+
+  reseed();
+  let last = 0;
+  function loop(ts) {
+    if (ts - last > 55) {
+      last = ts;
+      const delta = parseFloat(deltaSlider.value);
+      const kappa = parseFloat(kappaSlider.value);
+      const mode = leftMode.value;
+      stepSim(delta, kappa, mode);
+      const stL = stats(leftPts, kappa);
+      const stR = stats(rightPts, kappa);
+      const leftColor = (mode === "pula" && delta >= 1.4) ? "#ef4444" : "#f59e0b";
+      drawPanel(leftCanvas, leftPts, kappa, leftColor, stL);
+      drawPanel(rightCanvas, rightPts, kappa, "#10b981", stR);
+      updateUI(delta, kappa, mode, stL, stR);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

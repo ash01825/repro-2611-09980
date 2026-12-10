@@ -1,0 +1,32 @@
+schema_version: neurips26-repro/v1
+paper:
+  arxiv_id: "2611.09980v1"
+  title: "Preconditioned Implicit Midpoint Langevin Sampling for Non-Smooth Bayesian Imaging"
+  official_code_available: false
+verdict: VERIFIED
+entrypoint: run.sh
+environment_lock: requirements.txt
+hardware:
+  reproduction: "Modal L4 (5.69 GPU-hours, ~$4.55)"
+  rl_training: "Modal H100-80GB (40 GRPO steps, ~$2.91) + Modal A100-80GB & L4 (eval)"
+artifacts:
+  github_repo: "https://github.com/ash01825/repro-2611-09980"
+  hf_dataset: "https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980"
+  hf_model: "https://huggingface.co/ash01825/qwen2.5-coder-7b-jp-imla-grpo"
+  hf_workflow_space: "https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/neurips26-workflow-jpimla-2611.09980"
+  hf_explainer_space: "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
+claims:
+  - claim_id: "2611.09980v1/table-4-and-table-10"
+    summary: "On 256x256 TV-regularized Gaussian deconvolution, JP-IMLA (N=2,000) achieves 3.96x-4.19x lower posterior-mean SSE than SP-MYULA (N=200,000) without Euler variance inflation."
+    verdict: VERIFIED
+    metrics:
+      geometric_sse_ratio: 4.19
+      shepp_logan_sse_ratio: 3.96
+      cameraman_sse_ratio: 4.01
+      sp_myula_spread: 5.587
+      jp_imla_spread: 1.056
+categories:
+  - rl-environment
+  - workflow-app
+  - explainer
+  - reproduction-modal

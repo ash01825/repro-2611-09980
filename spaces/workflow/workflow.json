@@ -1,0 +1,239 @@
+{
+  "schema_version": "2",
+  "name": "Bayesian Deconvolution: JP-IMLA vs SP-MYULA vs TV-MAP",
+  "references": [
+    {
+      "id": "image",
+      "role": "reference",
+      "label": "Input image",
+      "asset_type": "image",
+      "inputs": [{"id": "in", "label": "Image", "type": "image"}],
+      "outputs": [{"id": "out", "label": "Image", "type": "image"}],
+      "data": {},
+      "x": 0,
+      "y": 140,
+      "width": 240
+    },
+    {
+      "id": "sigma_blur",
+      "role": "reference",
+      "label": "Blur σ_blur (0.5 - 4.0)",
+      "asset_type": "text",
+      "inputs": [{"id": "in", "label": "Text", "type": "text"}],
+      "outputs": [{"id": "out", "label": "Text", "type": "text"}],
+      "data": {"out": "2.0"},
+      "x": 0,
+      "y": 360,
+      "width": 240
+    },
+    {
+      "id": "sigma_noise",
+      "role": "reference",
+      "label": "Noise σ (0.01 - 0.25)",
+      "asset_type": "text",
+      "inputs": [{"id": "in", "label": "Text", "type": "text"}],
+      "outputs": [{"id": "out", "label": "Text", "type": "text"}],
+      "data": {"out": "0.05"},
+      "x": 0,
+      "y": 530,
+      "width": 240
+    },
+    {
+      "id": "rho_tv",
+      "role": "reference",
+      "label": "TV weight ρ_TV (0.05 - 1.5)",
+      "asset_type": "text",
+      "inputs": [{"id": "in", "label": "Text", "type": "text"}],
+      "outputs": [{"id": "out", "label": "Text", "type": "text"}],
+      "data": {"out": "0.3"},
+      "x": 0,
+      "y": 700,
+      "width": 240
+    }
+  ],
+  "operators": [
+    {
+      "id": "prep",
+      "role": "operator",
+      "kind": "fn",
+      "fn": "prepare_observation",
+      "label": "Blur + add noise (64×64)",
+      "inputs": [
+        {"id": "image", "label": "image", "type": "image", "required": true},
+        {"id": "sigma_blur", "label": "sigma_blur", "type": "text", "required": true},
+        {"id": "sigma_noise", "label": "sigma_noise", "type": "text", "required": true}
+      ],
+      "outputs": [
+        {"id": "out_0", "label": "Degraded y", "type": "image", "output_index": 0},
+        {"id": "out_1", "label": "Obs bundle", "type": "text", "output_index": 1},
+        {"id": "out_2", "label": "Ground truth (64×64)", "type": "image", "output_index": 2}
+      ],
+      "data": {},
+      "x": 320,
+      "y": 240,
+      "width": 240
+    },
+    {
+      "id": "jp_imla",
+      "role": "operator",
+      "kind": "fn",
+      "fn": "run_jp_imla_node",
+      "label": "JP-IMLA (Paper, K=12 ADMM)",
+      "inputs": [
+        {"id": "obs_npz_path", "label": "obs_npz_path", "type": "text", "required": true},
+        {"id": "rho_tv", "label": "rho_tv", "type": "text", "required": true}
+      ],
+      "outputs": [
+        {"id": "out_0", "label": "JP-IMLA Mean", "type": "image", "output_index": 0},
+        {"id": "out_1", "label": "JP-IMLA Uncertainty σ̂", "type": "image", "output_index": 1},
+        {"id": "out_2", "label": "JP bundle", "type": "text", "output_index": 2}
+      ],
+      "data": {},
+      "x": 680,
+      "y": 40,
+      "width": 250
+    },
+    {
+      "id": "sp_myula",
+      "role": "operator",
+      "kind": "fn",
+      "fn": "run_sp_myula_node",
+      "label": "SP-MYULA (Prior Art Explicit)",
+      "inputs": [
+        {"id": "obs_npz_path", "label": "obs_npz_path", "type": "text", "required": true},
+        {"id": "rho_tv", "label": "rho_tv", "type": "text", "required": true}
+      ],
+      "outputs": [
+        {"id": "out_0", "label": "SP-MYULA Mean", "type": "image", "output_index": 0},
+        {"id": "out_1", "label": "SP-MYULA Uncertainty σ̂", "type": "image", "output_index": 1},
+        {"id": "out_2", "label": "SP bundle", "type": "text", "output_index": 2}
+      ],
+      "data": {},
+      "x": 680,
+      "y": 360,
+      "width": 250
+    },
+    {
+      "id": "tv_map",
+      "role": "operator",
+      "kind": "fn",
+      "fn": "run_tv_map_node",
+      "label": "TV-MAP (Deterministic Baseline)",
+      "inputs": [
+        {"id": "obs_npz_path", "label": "obs_npz_path", "type": "text", "required": true},
+        {"id": "rho_tv", "label": "rho_tv", "type": "text", "required": true}
+      ],
+      "outputs": [
+        {"id": "out_0", "label": "TV-MAP Estimate", "type": "image", "output_index": 0},
+        {"id": "out_1", "label": "MAP bundle", "type": "text", "output_index": 1}
+      ],
+      "data": {},
+      "x": 680,
+      "y": 680,
+      "width": 250
+    },
+    {
+      "id": "compare",
+      "role": "operator",
+      "kind": "fn",
+      "fn": "compare_panel",
+      "label": "Side-by-Side Comparison",
+      "inputs": [
+        {"id": "obs_npz_path", "label": "obs_npz_path", "type": "text", "required": true},
+        {"id": "jp_npz_path", "label": "jp_npz_path", "type": "text", "required": true},
+        {"id": "sp_npz_path", "label": "sp_npz_path", "type": "text", "required": true},
+        {"id": "map_npz_path", "label": "map_npz_path", "type": "text", "required": true}
+      ],
+      "outputs": [
+        {"id": "out_0", "label": "Comparison Grid", "type": "image", "output_index": 0},
+        {"id": "out_1", "label": "Metrics Table", "type": "markdown", "output_index": 1}
+      ],
+      "data": {},
+      "x": 1060,
+      "y": 320,
+      "width": 250
+    }
+  ],
+  "subjects": [
+    {
+      "id": "degraded_out",
+      "role": "subject",
+      "label": "Degraded input y",
+      "asset_type": "image",
+      "inputs": [{"id": "in", "label": "Image", "type": "image"}],
+      "outputs": [{"id": "out", "label": "Image", "type": "image"}],
+      "data": {},
+      "x": 680,
+      "y": -160,
+      "width": 220
+    },
+    {
+      "id": "jp_mean_out",
+      "role": "subject",
+      "label": "JP-IMLA Reconstruction",
+      "asset_type": "image",
+      "inputs": [{"id": "in", "label": "Image", "type": "image"}],
+      "outputs": [{"id": "out", "label": "Image", "type": "image"}],
+      "data": {},
+      "x": 1400,
+      "y": 20,
+      "width": 240
+    },
+    {
+      "id": "jp_std_out",
+      "role": "subject",
+      "label": "JP-IMLA Uncertainty σ̂",
+      "asset_type": "image",
+      "inputs": [{"id": "in", "label": "Image", "type": "image"}],
+      "outputs": [{"id": "out", "label": "Image", "type": "image"}],
+      "data": {},
+      "x": 1400,
+      "y": 200,
+      "width": 240
+    },
+    {
+      "id": "comparison_grid_out",
+      "role": "subject",
+      "label": "Side-by-Side Comparison Grid",
+      "asset_type": "image",
+      "inputs": [{"id": "in", "label": "Image", "type": "image"}],
+      "outputs": [{"id": "out", "label": "Image", "type": "image"}],
+      "data": {},
+      "x": 1400,
+      "y": 380,
+      "width": 240
+    },
+    {
+      "id": "metrics_out",
+      "role": "subject",
+      "label": "Metrics Summary",
+      "asset_type": "markdown",
+      "inputs": [{"id": "in", "label": "Markdown", "type": "markdown"}],
+      "outputs": [{"id": "out", "label": "Markdown", "type": "markdown"}],
+      "data": {},
+      "x": 1400,
+      "y": 580,
+      "width": 260
+    }
+  ],
+  "edges": [
+    {"id": "e1", "from_node_id": "image", "from_port_id": "out", "to_node_id": "prep", "to_port_id": "image", "type": "image"},
+    {"id": "e2", "from_node_id": "sigma_blur", "from_port_id": "out", "to_node_id": "prep", "to_port_id": "sigma_blur", "type": "text"},
+    {"id": "e3", "from_node_id": "sigma_noise", "from_port_id": "out", "to_node_id": "prep", "to_port_id": "sigma_noise", "type": "text"},
+    {"id": "e4", "from_node_id": "prep", "from_port_id": "out_0", "to_node_id": "degraded_out", "to_port_id": "in", "type": "image"},
+    {"id": "e5", "from_node_id": "prep", "from_port_id": "out_1", "to_node_id": "jp_imla", "to_port_id": "obs_npz_path", "type": "text"},
+    {"id": "e6", "from_node_id": "rho_tv", "from_port_id": "out", "to_node_id": "jp_imla", "to_port_id": "rho_tv", "type": "text"},
+    {"id": "e7", "from_node_id": "prep", "from_port_id": "out_1", "to_node_id": "sp_myula", "to_port_id": "obs_npz_path", "type": "text"},
+    {"id": "e8", "from_node_id": "rho_tv", "from_port_id": "out", "to_node_id": "sp_myula", "to_port_id": "rho_tv", "type": "text"},
+    {"id": "e9", "from_node_id": "prep", "from_port_id": "out_1", "to_node_id": "tv_map", "to_port_id": "obs_npz_path", "type": "text"},
+    {"id": "e10", "from_node_id": "rho_tv", "from_port_id": "out", "to_node_id": "tv_map", "to_port_id": "rho_tv", "type": "text"},
+    {"id": "e11", "from_node_id": "prep", "from_port_id": "out_1", "to_node_id": "compare", "to_port_id": "obs_npz_path", "type": "text"},
+    {"id": "e12", "from_node_id": "jp_imla", "from_port_id": "out_2", "to_node_id": "compare", "to_port_id": "jp_npz_path", "type": "text"},
+    {"id": "e13", "from_node_id": "sp_myula", "from_port_id": "out_2", "to_node_id": "compare", "to_port_id": "sp_npz_path", "type": "text"},
+    {"id": "e14", "from_node_id": "tv_map", "from_port_id": "out_1", "to_node_id": "compare", "to_port_id": "map_npz_path", "type": "text"},
+    {"id": "e15", "from_node_id": "jp_imla", "from_port_id": "out_0", "to_node_id": "jp_mean_out", "to_port_id": "in", "type": "image"},
+    {"id": "e16", "from_node_id": "jp_imla", "from_port_id": "out_1", "to_node_id": "jp_std_out", "to_port_id": "in", "type": "image"},
+    {"id": "e17", "from_node_id": "compare", "from_port_id": "out_0", "to_node_id": "comparison_grid_out", "to_port_id": "in", "type": "image"},
+    {"id": "e18", "from_node_id": "compare", "from_port_id": "out_1", "to_node_id": "metrics_out", "to_port_id": "in", "type": "markdown"}
+  ]
+}
