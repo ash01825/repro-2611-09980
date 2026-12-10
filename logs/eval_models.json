@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-12-10T00:22:02.240478+00:00",
+  "timestamp_utc": "2026-12-10T12:19:47.874271+00:00",
   "base_7b": {
     "timestamp_utc": "2026-12-10T00:19:48.529384+00:00",
     "model_tag": "base_7b",
@@ -71,18 +71,18 @@
     }
   },
   "grpo_7b": {
-    "timestamp_utc": "2026-12-10T00:22:02.002449+00:00",
+    "timestamp_utc": "2026-12-10T12:19:47.620468+00:00",
     "model_tag": "grpo_7b",
     "model_path_or_id": "/vol/grpo_merged_bf16",
     "include_hints": true,
-    "wall_sec": 132.99,
-    "estimated_cost_usd": 0.1,
+    "wall_sec": 187.73,
+    "estimated_cost_usd": 0.139,
     "eval_results": {
       "eval-01-gauss-48-mismatch": {
         "pass_at_1_temp0": 1.0,
-        "mean_at_3_temp07": 0.666667,
+        "mean_at_3_temp07": 1.0,
         "samples_temp07": [
-          0.0,
+          1.0,
           1.0,
           1.0
         ],
@@ -118,17 +118,16 @@
           "reward": 0.0,
           "task": "eval-02-tv-48-unseen",
           "gate_failures": [
-            "mean_std=23.2214 outside [0.60, 1.40]*ref (0.8838)",
-            "max_rhat=1.1747 > 1.05",
-            "spatial std corr_3x3=-0.0331 < 0.5",
-            "spatial std corr_raw=-0.0118 < 0.22"
+            "mean_std=23.5431 outside [0.60, 1.40]*ref (0.8838)",
+            "spatial std corr_3x3=0.0940 < 0.5",
+            "spatial std corr_raw=0.0174 < 0.22"
           ],
-          "sse_vs_ref": 37291.8197,
-          "mean_std": 23.2214,
+          "sse_vs_ref": 22123.762,
+          "mean_std": 23.5431,
           "ref_mean_std": 0.8838,
-          "corr_raw": -0.0118,
-          "corr_3x3": -0.0331,
-          "max_rhat": 1.174676,
+          "corr_raw": 0.0174,
+          "corr_3x3": 0.094,
+          "max_rhat": 1.009162,
           "spectral_probes": {
             "rho0": {
               "low": 0.9870684247478388,
@@ -136,9 +135,9 @@
               "high": 1.003585759458541
             },
             "rho1e-7": {
-              "low": 1.0315971850455294,
-              "mid": 1.0205740409746773,
-              "high": 1.0060957015142695
+              "low": 0.9870684247478388,
+              "mid": 1.0082698481596926,
+              "high": 1.003585759458541
             }
           }
         },
@@ -154,8 +153,10 @@
         ],
         "det_report": {
           "reward": 0.0,
-          "error": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (32x17 and 32x32)",
-          "traceback": "Traceback (most recent call last):\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 354, in main\n    reward, report = evaluate()\n                     ^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 258, in evaluate\n    gate_failures.extend(_check_determinism_and_seed_sensitivity(sampler, ops, y, h_data_hat, {\"lam\": 5e-3}))\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/harbor_env/tasks/eval-03-pimla-picard-moreau/tests/verify.py\", line 184, in _check_determinism_and_seed_sensitivity\n    out_a = sampler_mod.sample_chains(ops=ops, y=y.clone(), h_data_hat=hd.clone(), n_chains=2, n_iters=n_det_iters, seeds=[101, 102], **kw)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/score_eval-03-pimla-picard-moreau_weelp0ou/app/sampler.py\", line 57, in sample_chains\n    rhs_hat[0] = rhs_hat[0] + sqrt_tau * ops.M_inv_sqrt_hat @ xi\n                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~\nRuntimeError: mat1 and mat2 shapes cannot be multiplied (32x17 and 32x32)\n"
+          "task": "eval-03-pimla-picard-moreau",
+          "gate_failures": [
+            "lam=5e-3: samples shape (1, 500, 32, 32) != (4, 16, 32, 32)"
+          ]
         },
         "det_error": null
       },

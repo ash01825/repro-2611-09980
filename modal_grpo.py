@@ -31,6 +31,7 @@ BASE_MODEL_ID = "Qwen/Qwen2.5-Coder-7B-Instruct"
 FRONTIER_32B_MODEL_ID = "Qwen/Qwen2.5-Coder-32B-Instruct"
 
 A100_80GB_USD_PER_HR = 2.50
+H100_USD_PER_HR = 3.95
 L4_USD_PER_HR = 0.80
 
 TRAIN_TASKS = [
@@ -358,7 +359,90 @@ strict_reward = max(0.0, min(1.0, strict_reward))
 shaped = 0.0
 comp = {"shape_ok": 0.0, "probe_rho0": 0.0, "probe_rho1e7": 0.0, "strict": round(strict_reward, 6)}
 
-if strict_reward > 0.0:
+is_tv_task = task_slug in (
+    "train-04-jp-imla-standard",
+    "train-05-jp-imla-strong-tv",
+    "train-06-jp-imla-mismatch",
+)
+
+def _has_spectral_probes(rep):
+    return isinstance(rep, dict) and isinstance(rep.get("spectral_probes"), dict)
+
+def _probe_band_ok_from_report(rep, tag):
+    probes = rep.get("spectral_probes") or {}
+    gfs = rep.get("gate_failures") or []
+    if any(str(gf).startswith(f"spectral_{tag}:") for gf in gfs):
+        return False
+    rp = probes.get(tag)
+    if not isinstance(rp, dict):
+        return False
+    for b in ("low", "mid", "high"):
+        if b not in rp:
+            return False
+        val = float(rp[b])
+        if not math.isfinite(val) or val < 0.50 or val > 1.90:
+            return False
+    return True
+
+def _dense_tv_shaping(rep):
+    ms = rep.get("mean_std")
+    rms = rep.get("ref_mean_std")
+    c3 = rep.get("corr_3x3")
+    rh = rep.get("max_rhat")
+    sse = rep.get("sse_vs_ref")
+
+    s_std = 0.0
+    if ms is not None and rms is not None:
+        ms, rms = float(ms), float(rms)
+        if math.isfinite(ms) and math.isfinite(rms) and ms > 0.0 and rms > 0.0:
+            s_std = 0.15 * min(ms / rms, rms / ms)
+
+    s_corr = 0.0
+    if c3 is not None:
+        c3 = float(c3)
+        if math.isfinite(c3):
+            s_corr = 0.10 * max(0.0, min(1.0, c3))
+
+    s_rhat = 0.0
+    if rh is not None:
+        rh = float(rh)
+        if math.isfinite(rh) and rh >= 0.9:
+            if rh <= 1.05:
+                s_rhat = 0.05
+            else:
+                s_rhat = 0.05 * math.exp(-5.0 * (rh - 1.05))
+
+    s_sse = 0.0
+    if sse is not None:
+        sse = float(sse)
+        if math.isfinite(sse) and sse >= 0.0:
+            s_sse = 0.10 * (0.5 / (1.0 + sse / 40.0) + 0.5 / (1.0 + sse / 500.0))
+
+    total = s_std + s_corr + s_rhat + s_sse
+    return total, {
+        "std": round(s_std, 6),
+        "corr_3x3": round(s_corr, 6),
+        "rhat": round(s_rhat, 6),
+        "sse": round(s_sse, 6),
+    }
+
+if is_tv_task and _has_spectral_probes(verify_report):
+    # Skip duplicate o0/o1 probe re-runs when verify_report already has spectral_probes
+    comp["shape_ok"] = 0.10
+    shaped += 0.10
+    if _probe_band_ok_from_report(verify_report, "rho0"):
+        comp["probe_rho0"] = 0.10
+        shaped += 0.10
+    if _probe_band_ok_from_report(verify_report, "rho1e-7"):
+        comp["probe_rho1e7"] = 0.10
+        shaped += 0.10
+    dense_tv, tv_terms = _dense_tv_shaping(verify_report)
+    comp["dense_tv"] = round(dense_tv, 6)
+    comp["tv_terms"] = tv_terms
+    shaped += dense_tv
+    if strict_reward > 0.0:
+        shaped += 0.30 * strict_reward
+elif strict_reward > 0.0:
     comp = {"shape_ok": 0.15, "probe_rho0": 0.25, "probe_rho1e7": 0.30, "strict": round(strict_reward, 6)}
     shaped = 0.70 + 0.30 * strict_reward
 else:
@@ -409,6 +493,9 @@ else:
             "train-06-jp-imla-mismatch": (2.0, 0.3, "damped", 0.02),
         }[task_slug]
         sb, rtv, prec, em = task_cfg
+        w_shape = 0.10 if rtv > 0.0 else 0.15
+        w_p0 = 0.10 if rtv > 0.0 else 0.25
+        w_p1 = 0.10 if rtv > 0.0 else 0.30
 
         def _valid_out(o, nc, ni, sz):
             if not isinstance(o, dict):
@@ -448,24 +535,25 @@ else:
             hd0 = torch.zeros((32, 17), dtype=torch.float64)
             o_shape = sampler.sample_chains(ops=ops_main, y=y0.clone(), h_data_hat=hd0.clone(), n_chains=2, n_iters=32, seeds=[101, 102])
             if _valid_out(o_shape, 2, 32, 32):
-                comp["shape_ok"] = 0.15
-                shaped += 0.15
+                comp["shape_ok"] = w_shape
+                shaped += w_shape
 
                 # Probe rho=0
                 ops0 = DeconvOperators.build(size=32, sigma_blur=sb, sigma_noise=0.05, eta_ridge=1e-3, rho_tv=0.0, device="cpu", dtype=torch.float64, preconditioner=prec, eta_M=em)
                 o0 = sampler.sample_chains(ops=ops0, y=y0.clone(), h_data_hat=hd0.clone(), n_chains=4, n_iters=120, seeds=[301, 302, 303, 304])
                 if _valid_out(o0, 4, 120, 32) and _band_ok(np.asarray(o0["samples"], dtype=np.float64), ops0):
-                    comp["probe_rho0"] = 0.25
-                    shaped += 0.25
+                    comp["probe_rho0"] = w_p0
+                    shaped += w_p0
 
                 # Probe rho=1e-7
                 ops1 = DeconvOperators.build(size=32, sigma_blur=sb, sigma_noise=0.05, eta_ridge=1e-3, rho_tv=1e-7, device="cpu", dtype=torch.float64, preconditioner=prec, eta_M=em)
                 o1 = sampler.sample_chains(ops=ops1, y=y0.clone(), h_data_hat=hd0.clone(), n_chains=4, n_iters=120, seeds=[301, 302, 303, 304])
                 if _valid_out(o1, 4, 120, 32) and _band_ok(np.asarray(o1["samples"], dtype=np.float64), ops1):
-                    comp["probe_rho1e7"] = 0.30
-                    shaped += 0.30
+                    comp["probe_rho1e7"] = w_p1
+                    shaped += w_p1
 
-        shaped += 0.30 * strict_reward
+        if strict_reward > 0.0:
+            shaped += 0.30 * strict_reward
   except Exception as exc:
     comp["exception"] = f"{type(exc).__name__}: {exc}"
 
@@ -482,9 +570,9 @@ def score_single_train_shaped(
     task_slug: str,
     code: str,
     tasks_root: Path = REMOTE_TASKS_ROOT,
-    timeout_sec: int = 10,
+    timeout_sec: int = 25,
 ) -> dict[str, object]:
-    """Training-only shaped scorer on train-01..06 in isolated subprocess (torch.set_num_threads(1), 10s timeout)."""
+    """Training-only shaped scorer on train-01..06 in isolated subprocess (torch.set_num_threads(1), 25s timeout)."""
     if task_slug not in TRAIN_TASKS:
         raise ValueError(f"Shaped scorer is strictly for train tasks, got {task_slug!r}")
     if not code.strip():
@@ -554,7 +642,7 @@ def score_single_train_shaped(
 def score_train_batch_parallel(
     task_slugs: list[str],
     codes: list[str],
-    timeout_sec: int = 10,
+    timeout_sec: int = 25,
 ) -> list[dict[str, object]]:
     """Score train rollouts in parallel via isolated local subprocesses (never touches eval-*)."""
     for slug in task_slugs:
@@ -696,7 +784,7 @@ def run_preflight_remote(
             flat_slugs.append(slug)
             flat_codes.append(extract_python_code(text))
 
-    train_scores = score_train_batch_parallel(flat_slugs, flat_codes, timeout_sec=10)
+    train_scores = score_train_batch_parallel(flat_slugs, flat_codes, timeout_sec=25)
 
     train_summary: dict[str, dict[str, object]] = {}
     idx = 0
@@ -868,7 +956,7 @@ def run_sft_warmup_and_preflight_remote(
             flat_slugs.append(slug)
             flat_codes.append(extract_python_code(text))
 
-    train_scores = score_train_batch_parallel(flat_slugs, flat_codes, timeout_sec=10)
+    train_scores = score_train_batch_parallel(flat_slugs, flat_codes, timeout_sec=25)
     train_summary: dict[str, dict[str, object]] = {}
     idx = 0
     for slug in TRAIN_TASKS:
@@ -939,6 +1027,7 @@ def run_train_remote(
     ckpt_dir = Path("/vol/grpo_checkpoints")
     merged_dir = Path("/vol/grpo_merged_bf16")
     sft_dir = Path("/vol/sft_warmup_merged")
+    shutil.rmtree(ckpt_dir, ignore_errors=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     merged_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1000,21 +1089,22 @@ def run_train_remote(
         model_source = str(sft_dir)
 
     # Strictly ONLY TRAIN_TASKS (train-01..06); NEVER touch eval-*!
-    prompt_records = []
-    for slug in TRAIN_TASKS:
-        prompt_records.append(
-            {
-                "prompt": build_task_messages(slug, include_hints=include_hints),
-                "task_slug": slug,
-            }
-        )
+    # Focus ~79% (15/19) on TV tasks train-04..06
+    task_weights = [1, 2, 1, 5, 5, 5]
+    weighted_records = []
+    for slug, weight in zip(TRAIN_TASKS, task_weights):
+        rec = {
+            "prompt": build_task_messages(slug, include_hints=include_hints),
+            "task_slug": slug,
+        }
+        weighted_records.extend([rec] * weight)
 
     rng = random.Random(2026)
     repeated_records = []
     # 4 prompts/step * max_steps -> enough rows for full run
-    n_repeats = max(80, max_steps + 10)
+    n_repeats = max(20, (max_steps * 4) // len(weighted_records) + 4)
     for _ in range(n_repeats):
-        batch = list(prompt_records)
+        batch = list(weighted_records)
         rng.shuffle(batch)
         repeated_records.extend(batch)
 
@@ -1053,7 +1143,7 @@ def run_train_remote(
     def reward_func(prompts, completions, task_slug=None, **kwargs) -> list[float]:
         slugs = list(task_slug)
         codes = [extract_python_code(_completion_to_text(c)) for c in completions]
-        results = score_train_batch_parallel(slugs, codes, timeout_sec=10)
+        results = score_train_batch_parallel(slugs, codes, timeout_sec=25)
         return [float(r["reward"]) for r in results]
 
     peft_config = LoraConfig(
@@ -1120,13 +1210,17 @@ def run_train_remote(
     vol.commit()
 
     wall = time.perf_counter() - t0
-    est_cost = (wall / 3600.0) * A100_80GB_USD_PER_HR
+    est_cost = (wall / 3600.0) * H100_USD_PER_HR
     return {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "base_model": BASE_MODEL_ID,
         "sft_warmup": sft_warmup,
+        "from_sft_dir": from_sft_dir,
         "include_hints": include_hints,
         "max_steps": max_steps,
+        "beta": beta,
+        "learning_rate": learning_rate,
+        "task_weights": task_weights,
         "wall_sec": round(wall, 2),
         "estimated_cost_usd": round(est_cost, 3),
         "merged_dir": str(merged_dir),
@@ -1387,12 +1481,13 @@ def _save_json(path: Path, data: object) -> None:
 @app.local_entrypoint()
 def main(
     mode: str = "preflight",
-    max_steps: int = 84,
+    max_steps: int = 68,
     include_hints: bool = False,
     sft_warmup: bool = False,
     from_sft_dir: bool = False,
     beta: float = 0.02,
     learning_rate: float = 1e-5,
+    grpo_only: bool = False,
 ) -> None:
     if mode == "preflight":
         print(f"Running preflight on Modal A100-80GB (+ L4 for eval-04), include_hints={include_hints}, from_sft_dir={from_sft_dir}...")
@@ -1430,11 +1525,11 @@ def main(
 
     elif mode == "train":
         # Print cost estimate before launching training
-        est_min = max_steps * 0.28
-        est_usd = (est_min / 60.0) * A100_80GB_USD_PER_HR
+        est_min = max_steps * 0.72
+        est_usd = (est_min / 60.0) * H100_USD_PER_HR
         print("=== GRPO Training Cost Estimate ===")
         print(f"  Model: {BASE_MODEL_ID} + LoRA (r=32, alpha=64) + colocated vLLM")
-        print(f"  GPU: 1x Modal A100-80GB (${A100_80GB_USD_PER_HR:.2f}/hr, timeout=7200s)")
+        print(f"  GPU: 1x Modal H100 (${H100_USD_PER_HR:.2f}/hr, timeout=7200s)")
         print(f"  Steps: {max_steps} (G=8, 4 prompts/step = 32 completions/step), beta={beta}, lr={learning_rate}")
         print(f"  Options: include_hints={include_hints}, sft_warmup={sft_warmup}, from_sft_dir={from_sft_dir}")
         print(f"  Estimated runtime: ~{est_min:.0f} min (~${est_usd:.2f} USD)")
@@ -1457,12 +1552,18 @@ def main(
         print(f"Saved {len(res['log_entries'])} log entries to logs/grpo_train.jsonl")
 
     elif mode == "eval":
-        print("Evaluating Base vs GRPO-trained on all 4 held-out eval tasks (pass@1 temp=0.0, mean@3 temp=0.7)...")
-        base_res = run_eval_remote.remote(
-            model_tag="base_7b",
-            model_path_or_id=BASE_MODEL_ID,
-            include_hints=include_hints,
-        )
+        eval_path = Path("logs/eval_models.json")
+        if grpo_only and eval_path.exists():
+            print("Evaluating GRPO-trained on all 4 held-out eval tasks (reusing cached base_7b in logs/eval_models.json)...")
+            prev = json.loads(eval_path.read_text(encoding="utf-8"))
+            base_res = prev["base_7b"]
+        else:
+            print("Evaluating Base vs GRPO-trained on all 4 held-out eval tasks (pass@1 temp=0.0, mean@3 temp=0.7)...")
+            base_res = run_eval_remote.remote(
+                model_tag="base_7b",
+                model_path_or_id=BASE_MODEL_ID,
+                include_hints=include_hints,
+            )
         grpo_res = run_eval_remote.remote(
             model_tag="grpo_7b",
             model_path_or_id="/vol/grpo_merged_bf16",
@@ -1473,7 +1574,7 @@ def main(
             "base_7b": base_res,
             "grpo_7b": grpo_res,
         }
-        _save_json(Path("logs/eval_models.json"), payload)
+        _save_json(eval_path, payload)
         for tag, r in (("base_7b", base_res), ("grpo_7b", grpo_res)):
             print(f"\n=== {tag} (wall={r['wall_sec']}s, est=${r['estimated_cost_usd']:.3f}) ===")
             for slug, info in r["eval_results"].items():
