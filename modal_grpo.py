@@ -761,7 +761,7 @@ def run_preflight_remote(
 
     t0 = time.perf_counter()
     vol.reload()
-    model_id = "/vol/sft_warmup_merged" if from_sft_dir else BASE_MODEL_ID
+    model_id = "/vol/sft_warmup_v2" if from_sft_dir else BASE_MODEL_ID
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     llm = LLM(
         model=model_id,
@@ -869,10 +869,11 @@ def run_preflight_remote(
 )
 def run_sft_warmup_and_preflight_remote(
     include_hints: bool = True,
-    sft_repeats: int = 14,
-    sft_lr: float = 1.5e-4,
+    sft_tv_repeats: int = 2,
+    sft_lr: float = 1e-4,
 ) -> dict[str, object]:
-    """Run tiny 1-epoch SFT warmup strictly on train-01..03 traces, then check G=8 variance on train-01..06."""
+    """Run asymmetric 1-epoch SFT warmup on train-01..03 (x6) + train-04 (x sft_tv_repeats), then G=8 preflight on train-01..06."""
+    import random
     import torch
     from datasets import Dataset
     from peft import LoraConfig
@@ -882,26 +883,44 @@ def run_sft_warmup_and_preflight_remote(
 
     t0 = time.perf_counter()
     vol.reload()
-    sft_dir = Path("/vol/sft_warmup_merged")
+    sft_dir = Path("/vol/sft_warmup_v2")
+    shutil.rmtree(sft_dir, ignore_errors=True)
     sft_dir.mkdir(parents=True, exist_ok=True)
 
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    # Strictly ONLY synthetic train-01..03 traces (never train-04..06, never eval-*)
+    # Strictly ONLY train-01..03 (x6) + train-04 (x sft_tv_repeats); strictly exclude train-05, train-06, and all eval-*
+    sft_non_tv_repeats = 6
     sft_rows = []
     for slug in TRAIN_TASKS[:3]:
         msgs = build_task_messages(slug, include_hints=include_hints)
         sol_code = (REMOTE_TASKS_ROOT / slug / "solution" / "sampler.py").read_text(encoding="utf-8")
-        sft_rows.append(
-            {
-                "prompt": msgs,
-                "completion": [{"role": "assistant", "content": f"```python\n{sol_code}\n```"}],
-            }
-        )
+        rec = {
+            "prompt": msgs,
+            "completion": [{"role": "assistant", "content": f"```python\n{sol_code}\n```"}],
+        }
+        sft_rows.extend([rec] * sft_non_tv_repeats)
 
-    sft_ds = Dataset.from_list(sft_rows * sft_repeats)
+    tv_slug = "train-04-jp-imla-standard"
+    assert tv_slug == TRAIN_TASKS[3]
+    tv_msgs = build_task_messages(tv_slug, include_hints=include_hints)
+    tv_sol_code = (REMOTE_TASKS_ROOT / tv_slug / "solution" / "sampler.py").read_text(encoding="utf-8")
+    tv_rec = {
+        "prompt": tv_msgs,
+        "completion": [{"role": "assistant", "content": f"```python\n{tv_sol_code}\n```"}],
+    }
+    sft_rows.extend([tv_rec] * sft_tv_repeats)
+
+    random.Random(2026).shuffle(sft_rows)
+    sft_ds = Dataset.from_list(sft_rows)
+    print(
+        f"SFT dataset: {len(sft_ds)} rows "
+        f"(train-01..03 x {sft_non_tv_repeats} = {3 * sft_non_tv_repeats}, "
+        f"{tv_slug} x {sft_tv_repeats} = {sft_tv_repeats}), lr={sft_lr}"
+    )
+
     base_m = AutoModelForCausalLM.from_pretrained(BASE_MODEL_ID, torch_dtype=torch.bfloat16)
     sft_lora = LoraConfig(
         r=32,
@@ -913,16 +932,17 @@ def run_sft_warmup_and_preflight_remote(
     sft_trainer = SFTTrainer(
         model=base_m,
         args=SFTConfig(
-            output_dir="/tmp/sft_warmup",
+            output_dir="/tmp/sft_warmup_v2",
             num_train_epochs=1,
             per_device_train_batch_size=2,
             gradient_accumulation_steps=1,
             learning_rate=sft_lr,
             max_length=6144,
             bf16=True,
-            logging_steps=5,
+            logging_steps=2,
             save_strategy="no",
             report_to="none",
+            seed=2026,
         ),
         train_dataset=sft_ds,
         processing_class=tokenizer,
@@ -960,11 +980,12 @@ def run_sft_warmup_and_preflight_remote(
     train_summary: dict[str, dict[str, object]] = {}
     idx = 0
     for slug in TRAIN_TASKS:
-        rewards, errors = [], []
+        rewards, strict_rewards, errors = [], [], []
         for _ in range(8):
             res = train_scores[idx]
             idx += 1
             rewards.append(float(res["reward"]))
+            strict_rewards.append(float(res.get("strict_reward", 0.0)))
             rep = res.get("report", {})
             err = res.get("error") or (
                 "; ".join(rep.get("gate_failures", [])[:2])
@@ -974,11 +995,17 @@ def run_sft_warmup_and_preflight_remote(
             errors.append(str(err)[:160])
         mean_r = sum(rewards) / len(rewards)
         std_r = math.sqrt(sum((r - mean_r) ** 2 for r in rewards) / len(rewards))
+        s_mean_r = sum(strict_rewards) / len(strict_rewards)
+        s_std_r = math.sqrt(sum((r - s_mean_r) ** 2 for r in strict_rewards) / len(strict_rewards))
         train_summary[slug] = {
             "rewards": [round(r, 4) for r in rewards],
             "mean_reward": round(mean_r, 4),
             "std_reward": round(std_r, 4),
             "nonzero_count": sum(1 for r in rewards if r > 0.0),
+            "strict_rewards": [round(r, 4) for r in strict_rewards],
+            "strict_mean_reward": round(s_mean_r, 4),
+            "strict_std_reward": round(s_std_r, 4),
+            "strict_pass_count": sum(1 for r in strict_rewards if r >= 0.999999),
             "sample_errors": errors[:3],
         }
 
@@ -987,7 +1014,8 @@ def run_sft_warmup_and_preflight_remote(
     return {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "sft_dir": str(sft_dir),
-        "sft_repeats": sft_repeats,
+        "sft_non_tv_repeats": sft_non_tv_repeats,
+        "sft_tv_repeats": sft_tv_repeats,
         "sft_lr": sft_lr,
         "include_hints": include_hints,
         "wall_sec": round(wall, 2),
@@ -1026,7 +1054,7 @@ def run_train_remote(
     vol.reload()
     ckpt_dir = Path("/vol/grpo_checkpoints")
     merged_dir = Path("/vol/grpo_merged_bf16")
-    sft_dir = Path("/vol/sft_warmup_merged")
+    sft_dir = Path("/vol/sft_warmup_v2")
     shutil.rmtree(ckpt_dir, ignore_errors=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     merged_dir.mkdir(parents=True, exist_ok=True)
@@ -1036,7 +1064,9 @@ def run_train_remote(
         tokenizer.pad_token = tokenizer.eos_token
 
     model_source = BASE_MODEL_ID
-    if from_sft_dir and sft_dir.exists():
+    if from_sft_dir:
+        if not sft_dir.exists():
+            raise FileNotFoundError(f"Expected SFT warmup checkpoint on volume at {sft_dir}, but it does not exist.")
         print(f"Starting GRPO from existing SFT warmup checkpoint: {sft_dir}")
         model_source = str(sft_dir)
     elif sft_warmup:
@@ -1131,7 +1161,7 @@ def run_train_remote(
             step_logs.append(entry)
             with vol_log_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
-            if entry["step"] % 10 == 0:
+            if entry["step"] % 10 == 0 or entry["step"] == max_steps:
                 vol.commit()
             print(
                 f"[step {entry['step']:3d}/{max_steps}] "
@@ -1202,18 +1232,20 @@ def run_train_remote(
 
     # Merge LoRA adapter into BF16 weights on the Modal Volume
     print("Merging LoRA adapter into BF16 weights at /vol/grpo_merged_bf16...")
+    shutil.rmtree(merged_dir, ignore_errors=True)
+    merged_dir.mkdir(parents=True, exist_ok=True)
     unwrapped = trainer.accelerator.unwrap_model(trainer.model)
     merged_model = unwrapped.merge_and_unload() if hasattr(unwrapped, "merge_and_unload") else unwrapped
     merged_model.to(torch.bfloat16)
     merged_model.save_pretrained(str(merged_dir))
     tokenizer.save_pretrained(str(merged_dir))
-    vol.commit()
 
     wall = time.perf_counter() - t0
     est_cost = (wall / 3600.0) * H100_USD_PER_HR
-    return {
+    meta = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "base_model": BASE_MODEL_ID,
+        "model_source": model_source,
         "sft_warmup": sft_warmup,
         "from_sft_dir": from_sft_dir,
         "include_hints": include_hints,
@@ -1224,6 +1256,12 @@ def run_train_remote(
         "wall_sec": round(wall, 2),
         "estimated_cost_usd": round(est_cost, 3),
         "merged_dir": str(merged_dir),
+    }
+    Path("/vol/grpo_train_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    vol.commit()
+
+    return {
+        **meta,
         "log_entries": step_logs,
     }
 
@@ -1488,6 +1526,9 @@ def main(
     beta: float = 0.02,
     learning_rate: float = 1e-5,
     grpo_only: bool = False,
+    re_eval_base: bool = False,
+    sft_tv_repeats: int = 2,
+    sft_lr: float = 1e-4,
 ) -> None:
     if mode == "preflight":
         print(f"Running preflight on Modal A100-80GB (+ L4 for eval-04), include_hints={include_hints}, from_sft_dir={from_sft_dir}...")
@@ -1511,16 +1552,34 @@ def main(
         print("Saved logs/preflight.json")
 
     elif mode == "sft-preflight":
-        print(f"Running 1-epoch SFT warmup strictly on train-01..03 + preflight G=8 on train-01..06 (include_hints={include_hints})...")
-        res = run_sft_warmup_and_preflight_remote.remote(include_hints=include_hints)
+        print(
+            "Running 1-epoch asymmetric SFT warmup (train-01..03 x 6 + train-04 x "
+            f"{sft_tv_repeats}, lr={sft_lr}, include_hints={include_hints}) -> /vol/sft_warmup_v2, "
+            "then G=8 preflight on train-01..06..."
+        )
+        res = run_sft_warmup_and_preflight_remote.remote(
+            include_hints=include_hints,
+            sft_tv_repeats=sft_tv_repeats,
+            sft_lr=sft_lr,
+        )
         _save_json(Path("logs/preflight_sft.json"), res)
         print("\n=== Post-SFT Preflight Train Rewards (G=8, temp=0.7) ===")
         for slug, info in res["train_preflight_after_sft"].items():
             print(
-                f"  {slug:30s} | mean={info['mean_reward']:.4f} | std={info['std_reward']:.4f} "
-                f"| nonzero={info['nonzero_count']}/8 | rewards={info['rewards']}"
+                f"  {slug:30s} | strict={info['strict_pass_count']}/8 (std={info['strict_std_reward']:.4f}) "
+                f"| shaped_mean={info['mean_reward']:.4f} (std={info['std_reward']:.4f}) "
+                f"| strict={info['strict_rewards']} | shaped={info['rewards']}"
             )
-        print(f"\nWall: {res['wall_sec']}s | Est cost: ${res['estimated_cost_usd']:.3f}")
+        t4 = res["train_preflight_after_sft"]["train-04-jp-imla-standard"]
+        tv_pass = sum(
+            res["train_preflight_after_sft"][s]["strict_pass_count"] for s in TRAIN_TASKS[3:]
+        )
+        print(
+            f"\nGoldilocks check: train-04 strict={t4['strict_pass_count']}/8 "
+            f"(strict_std={t4['strict_std_reward']:.4f}, shaped_std={t4['std_reward']:.4f}); "
+            f"train-04..06 total strict={tv_pass}/24"
+        )
+        print(f"Wall: {res['wall_sec']}s | Est cost: ${res['estimated_cost_usd']:.3f}")
         print("Saved logs/preflight_sft.json")
 
     elif mode == "train":
@@ -1553,17 +1612,35 @@ def main(
 
     elif mode == "eval":
         eval_path = Path("logs/eval_models.json")
-        if grpo_only and eval_path.exists():
-            print("Evaluating GRPO-trained on all 4 held-out eval tasks (reusing cached base_7b in logs/eval_models.json)...")
-            prev = json.loads(eval_path.read_text(encoding="utf-8"))
+        prev = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else {}
+        if "base_7b" in prev and not re_eval_base:
+            print(
+                "Preserving cached base_7b entry in logs/eval_models.json; "
+                "evaluating sft_7b (/vol/sft_warmup_v2) and grpo_7b (/vol/grpo_merged_bf16)..."
+            )
             base_res = prev["base_7b"]
         else:
-            print("Evaluating Base vs GRPO-trained on all 4 held-out eval tasks (pass@1 temp=0.0, mean@3 temp=0.7)...")
+            print("Evaluating Base, SFT-only, and GRPO-trained on all 4 held-out eval tasks (pass@1 temp=0.0, mean@3 temp=0.7)...")
             base_res = run_eval_remote.remote(
                 model_tag="base_7b",
                 model_path_or_id=BASE_MODEL_ID,
                 include_hints=include_hints,
             )
+
+        sft_res = run_eval_remote.remote(
+            model_tag="sft_7b",
+            model_path_or_id="/vol/sft_warmup_v2",
+            include_hints=include_hints,
+        )
+        intermediate_payload = {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "base_7b": base_res,
+            "sft_7b": sft_res,
+        }
+        if "grpo_7b" in prev:
+            intermediate_payload["grpo_7b"] = prev["grpo_7b"]
+        _save_json(eval_path, intermediate_payload)
+
         grpo_res = run_eval_remote.remote(
             model_tag="grpo_7b",
             model_path_or_id="/vol/grpo_merged_bf16",
@@ -1572,10 +1649,11 @@ def main(
         payload = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "base_7b": base_res,
+            "sft_7b": sft_res,
             "grpo_7b": grpo_res,
         }
         _save_json(eval_path, payload)
-        for tag, r in (("base_7b", base_res), ("grpo_7b", grpo_res)):
+        for tag, r in (("base_7b", base_res), ("sft_7b", sft_res), ("grpo_7b", grpo_res)):
             print(f"\n=== {tag} (wall={r['wall_sec']}s, est=${r['estimated_cost_usd']:.3f}) ===")
             for slug, info in r["eval_results"].items():
                 print(

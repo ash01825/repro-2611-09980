@@ -1,10 +1,11 @@
 {
-  "timestamp_utc": "2026-12-10T12:11:47+00:00",
+  "timestamp_utc": "2026-12-10T15:47:14.988707+00:00",
   "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "model_source": "/vol/sft_warmup_v2",
   "sft_warmup": false,
   "from_sft_dir": true,
   "include_hints": true,
-  "max_steps": 68,
+  "max_steps": 40,
   "beta": 0.02,
   "learning_rate": 1e-05,
   "task_weights": [
@@ -15,7 +16,7 @@
     5,
     5
   ],
-  "wall_sec": 3713.04,
-  "estimated_cost_usd": 4.074,
+  "wall_sec": 2650.27,
+  "estimated_cost_usd": 2.908,
   "merged_dir": "/vol/grpo_merged_bf16"
 }

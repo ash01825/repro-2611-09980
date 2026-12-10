@@ -1,11 +1,12 @@
 {
-  "timestamp_utc": "2026-12-09T22:51:02.113717+00:00",
-  "sft_dir": "/vol/sft_warmup_merged",
-  "sft_repeats": 14,
-  "sft_lr": 0.00015,
+  "timestamp_utc": "2026-12-10T15:02:06.144494+00:00",
+  "sft_dir": "/vol/sft_warmup_v2",
+  "sft_non_tv_repeats": 6,
+  "sft_tv_repeats": 8,
+  "sft_lr": 0.00025,
   "include_hints": true,
-  "wall_sec": 276.89,
-  "estimated_cost_usd": 0.192,
+  "wall_sec": 271.23,
+  "estimated_cost_usd": 0.188,
   "train_preflight_after_sft": {
     "train-01-gauss-pimla-mh": {
       "rewards": [
@@ -21,6 +22,19 @@
       "mean_reward": 1.0,
       "std_reward": 0.0,
       "nonzero_count": 8,
+      "strict_rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "strict_mean_reward": 1.0,
+      "strict_std_reward": 0.0,
+      "strict_pass_count": 8,
       "sample_errors": [
         "",
         "",
@@ -41,6 +55,19 @@
       "mean_reward": 1.0,
       "std_reward": 0.0,
       "nonzero_count": 8,
+      "strict_rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "strict_mean_reward": 1.0,
+      "strict_std_reward": 0.0,
+      "strict_pass_count": 8,
       "sample_errors": [
         "",
         "",
@@ -53,14 +80,27 @@
         1.0,
         1.0,
         1.0,
-        1.0,
-        1.0,
-        1.0,
+        0.0,
+        0.0,
+        0.0,
         1.0
       ],
-      "mean_reward": 1.0,
-      "std_reward": 0.0,
-      "nonzero_count": 8,
+      "mean_reward": 0.625,
+      "std_reward": 0.4841,
+      "nonzero_count": 5,
+      "strict_rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "strict_mean_reward": 0.625,
+      "strict_std_reward": 0.4841,
+      "strict_pass_count": 5,
       "sample_errors": [
         "",
         "",
@@ -69,62 +109,101 @@
     },
     "train-04-jp-imla-standard": {
       "rewards": [
+        0.9367,
+        0.9367,
+        0.9367,
+        0.9367,
+        0.9367,
         0.0,
-        0.7,
+        0.9367,
+        0.5509
+      ],
+      "mean_reward": 0.7714,
+      "std_reward": 0.3177,
+      "nonzero_count": 7,
+      "strict_rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
         0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
+        1.0,
         0.0
       ],
-      "mean_reward": 0.0875,
-      "std_reward": 0.2315,
-      "nonzero_count": 1,
+      "strict_mean_reward": 0.75,
+      "strict_std_reward": 0.433,
+      "strict_pass_count": 6,
       "sample_errors": [
-        "train-04-jp-imla-standard: non-finite values in outputs",
-        "mean_std=26.7633 outside [0.60, 1.40]*ref (1.3387); max_rhat=1.1451 > 1.05",
-        "AttributeError: 'DeconvOperators' object has no attribute 'M'"
+        "",
+        "",
+        ""
       ]
     },
     "train-05-jp-imla-strong-tv": {
       "rewards": [
-        0.7,
+        0.9559,
         0.0,
+        0.9559,
+        0.9559,
+        0.9559,
+        0.9559,
         0.0,
-        0.0,
-        0.7,
-        0.0,
-        0.0,
-        0.7
+        0.9559
       ],
-      "mean_reward": 0.2625,
-      "std_reward": 0.3389,
-      "nonzero_count": 3,
+      "mean_reward": 0.7169,
+      "std_reward": 0.4139,
+      "nonzero_count": 6,
+      "strict_rewards": [
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "strict_mean_reward": 0.75,
+      "strict_std_reward": 0.433,
+      "strict_pass_count": 6,
       "sample_errors": [
-        "mean_std=28.9704 outside [0.60, 1.40]*ref (0.7748); max_rhat=1.1712 > 1.05",
-        "seed_sensitivity_gate: different seeds produced identical outputs; train-05-jp-imla-strong-tv: chains 0 and 1 are identical (diff=0.00e+00)",
-        "RuntimeError: linalg.inv: A must be batches of square matrices, but they are 32 by 17 matrices"
+        "",
+        "train-05-jp-imla-strong-tv: chains 0 and 1 are identical (diff=0.00e+00); train-05-jp-imla-strong-tv: samples across chains are identical",
+        ""
       ]
     },
     "train-06-jp-imla-mismatch": {
       "rewards": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.7,
-        0.0,
-        0.0,
-        0.0
+        0.9798,
+        0.9798,
+        0.9798,
+        0.9798,
+        0.9798,
+        0.9798,
+        0.9798,
+        0.9798
       ],
-      "mean_reward": 0.0875,
-      "std_reward": 0.2315,
-      "nonzero_count": 1,
+      "mean_reward": 0.9798,
+      "std_reward": 0.0,
+      "nonzero_count": 8,
+      "strict_rewards": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "strict_mean_reward": 1.0,
+      "strict_std_reward": 0.0,
+      "strict_pass_count": 8,
       "sample_errors": [
-        "AttributeError: 'Tensor' object has no attribute 'generator'",
-        "RuntimeError: expand(torch.DoubleTensor{[2, 32, 32]}, size=[32, 32]): the number of sizes provided (2) must be greater or equal to the number of dimensions in t",
-        "RuntimeError: The size of tensor a (17) must match the size of tensor b (32) at non-singleton dimension 2"
+        "",
+        "",
+        ""
       ]
     }
   }
