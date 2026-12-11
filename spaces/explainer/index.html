@@ -3,435 +3,952 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>The Variance Trap — P-IMLA vs Explicit Langevin</title>
+<title>Where the Blur Hides — Explicit vs. Implicit Deblurring Samplers</title>
 <style>
   :root {
-    --bg: #0b1020;
-    --panel: #131a2e;
-    --border: #25304d;
-    --text: #e6ecf8;
-    --muted: #93a3c4;
-    --accent: #38bdf8;
-    --green: #10b981;
-    --amber: #f59e0b;
-    --red: #ef4444;
+    --bg: #f9f7f2;
+    --surface: #ffffff;
+    --border: #e5e0d6;
+    --ink: #17191e;
+    --muted: #5a6270;
+    --soft: #f1ede4;
+    --teal: #0f766e;
+    --coral: #c83e2b;
+    --amber: #b45309;
+    --navy: #1e3a5f;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sans);
     background: var(--bg);
-    color: var(--text);
+    color: var(--ink);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    padding: 12px 18px;
+    padding: 14px 20px 12px;
     gap: 10px;
   }
   header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
-    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+    gap: 8px 18px;
     padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
   }
-  header h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.01em; }
-  header p { font-size: 0.84rem; color: var(--muted); }
-  header a { color: var(--accent); text-decoration: none; }
-  .controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 12px;
-    align-items: center;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
+  header h1 {
+    font-family: var(--serif);
+    font-size: 1.32rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
-  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
-  .ctrl-head { display: flex; justify-content: space-between; font-size: 0.82rem; }
-  .ctrl-head strong { color: var(--accent); font-variant-numeric: tabular-nums; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button, select {
-    background: #1d2742;
-    color: var(--text);
-    border: 1px solid #324168;
-    border-radius: 7px;
-    padding: 6px 10px;
+  header p {
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  header .links {
     font-size: 0.8rem;
-    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
   }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: #0f4c5c; border-color: #2dd4bf; font-weight: 600; }
-  .grid {
+  header a { color: var(--navy); text-decoration: none; border-bottom: 1px solid #cbd5e1; }
+  header a:hover { border-bottom-color: var(--navy); }
+
+  .workspace {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.55fr 1fr;
     gap: 12px;
     flex: 1;
-    min-height: 360px;
+    min-height: 0;
   }
-  .card {
-    background: var(--panel);
+  .panel {
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .panel-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .panel-title h2 {
+    font-size: 0.92rem;
+    font-weight: 650;
+  }
+  .panel-title .sub {
+    font-size: 0.77rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .strips {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-  .card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .card-title { font-size: 0.94rem; font-weight: 650; }
-  .badge {
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    font-variant-numeric: tabular-nums;
-  }
-  .badge-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
-  .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
-  .badge-bad { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
-  .math-line {
-    font-size: 0.78rem;
-    color: var(--muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  canvas {
-    width: 100%;
-    height: 100%;
-    min-height: 290px;
-    max-height: 410px;
-    background: #080c18;
-    border-radius: 8px;
-    border: 1px solid #1e2944;
-    display: block;
-  }
-  .footer-strip {
+  .strip-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 155px 1fr;
+    align-items: center;
     gap: 10px;
   }
-  .takeaway {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 11px;
+  .strip-label {
     font-size: 0.78rem;
-    line-height: 1.38;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+  .strip-label strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .strip-canvas {
+    width: 100%;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    image-rendering: pixelated;
+    display: block;
+    background: #222;
+  }
+  .plot-wrap {
+    flex: 1;
+    min-height: 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .plot-canvas {
+    width: 100%;
+    height: 100%;
+    min-height: 205px;
+    max-height: 300px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fcfbf8;
+    display: block;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.74rem;
     color: var(--muted);
   }
-  .takeaway b { color: var(--text); }
-  @media (max-width: 860px) {
-    .controls, .grid, .footer-strip { grid-template-columns: 1fr; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 14px; height: 3px; display: inline-block; border-radius: 2px; }
+  .swatch-band { width: 14px; height: 10px; background: rgba(30,58,95,0.13); border: 1px solid rgba(30,58,95,0.28); }
+
+  /* Right column: concrete mechanism */
+  .status-box {
+    background: var(--soft);
+    border-left: 3px solid var(--teal);
+    border-radius: 4px;
+    padding: 9px 11px;
+    font-size: 0.83rem;
+    line-height: 1.44;
+  }
+  .status-box.warn { border-left-color: var(--amber); }
+  .status-box.bad { border-left-color: var(--coral); }
+  .status-box strong { display: block; margin-bottom: 2px; font-size: 0.85rem; }
+
+  .budget-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .budget-card h3 {
+    font-size: 0.83rem;
+    font-weight: 650;
+  }
+  .budget-card p {
+    font-size: 0.77rem;
+    color: var(--muted);
+    line-height: 1.38;
+  }
+  .bar-wrap {
+    position: relative;
+    padding-top: 16px;
+    padding-bottom: 4px;
+  }
+  .target-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1.5px dashed var(--navy);
+    z-index: 2;
+  }
+  .target-tag {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.69rem;
+    font-weight: 600;
+    color: var(--navy);
+    background: var(--surface);
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .bar-track {
+    height: 22px;
+    background: #f1ede4;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border);
+  }
+  .bar-mem { background: #94a3b8; transition: width 0.08s; }
+  .bar-noise { background: #0f766e; transition: width 0.08s; }
+  .bar-excess { background: #c83e2b; transition: width 0.08s; }
+  .bar-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .metric {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+  .metric .k { font-size: 0.72rem; color: var(--muted); }
+  .metric .v { font-size: 1.02rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  details.math-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+  }
+  details.math-note summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.math-note p { margin-top: 5px; line-height: 1.4; font-family: var(--mono); font-size: 0.71rem; }
+
+  /* Bottom controls */
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+  }
+  .ctrl-block {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem;
+  }
+  .ctrl-block > span { color: var(--muted); font-weight: 500; }
+  .seg {
+    display: inline-flex;
+    background: var(--soft);
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.77rem;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .slider-block {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.8rem;
+  }
+  .slider-block input[type="range"] { flex: 1; accent-color: var(--teal); cursor: pointer; }
+  .slider-block strong { min-width: 36px; font-variant-numeric: tabular-nums; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.77rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--soft); }
+  .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn.primary:hover { opacity: 0.92; }
+
+  @media (max-width: 920px) {
+    .workspace { grid-template-columns: 1fr; }
+    .strip-row { grid-template-columns: 120px 1fr; }
   }
 </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>The Variance Trap: Explicit Langevin vs. Implicit Midpoint (<code>arXiv:2611.09980v1</code>)</h1>
-      <p>Target 2D Gaussian valley: <code>&pi;(x) &prop; exp(-&frac12;(x<sub>1</sub><sup>2</sup> + &kappa; x<sub>2</sub><sup>2</sup>))</code> &mdash; dashed ring = true <code>2&sigma;</code> target contour.</p>
+      <h1>Where the Blur Hides</h1>
+      <p>Take one 64-pixel row from a blurry photo and watch three sampling algorithms try to guess plausible sharp versions of it.</p>
     </div>
-    <p><a href="https://arxiv.org/abs/2611.09980v1" target="_blank">Paper</a> &middot; <a href="https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980" target="_blank">Harbor RL Env</a></p>
+    <div class="links">
+      Wang &amp; Lu (2026) &middot;
+      <a href="https://arxiv.org/abs/2611.09980v1" target="_blank" rel="noopener">arXiv:2611.09980</a> &middot;
+      <a href="https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/neurips26-workflow-jpimla-2611.09980" target="_blank" rel="noopener">Workflow App</a>
+    </div>
   </header>
 
+  <main class="workspace">
+    <section class="panel">
+      <div class="panel-title">
+        <h2>Live 64-Pixel Microscope</h2>
+        <span class="sub" id="stepCounter">Step 0</span>
+      </div>
+
+      <div class="strips">
+        <div class="strip-row">
+          <div class="strip-label"><strong>True sharp row</strong>Hidden ground truth</div>
+          <canvas id="stripTrue" class="strip-canvas" width="64" height="1"></canvas>
+        </div>
+        <div class="strip-row">
+          <div class="strip-label"><strong>Camera saw</strong>Blurred + sensor noise</div>
+          <canvas id="stripObs" class="strip-canvas" width="64" height="1"></canvas>
+        </div>
+        <div class="strip-row">
+          <div class="strip-label"><strong>Sampler's current guess</strong>One live draw from chain</div>
+          <canvas id="stripCur" class="strip-canvas" width="64" height="1"></canvas>
+        </div>
+      </div>
+
+      <div class="plot-wrap">
+        <canvas id="plotCanvas" class="plot-canvas"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#1e3a5f;border-top:1px dashed #1e3a5f;"></i> True brightness</span>
+          <span><i class="swatch-band"></i> Honest 95% uncertainty range</span>
+          <span><i class="swatch" style="background:rgba(15,118,110,0.3);"></i> Past guesses</span>
+          <span><i class="swatch" id="curLegendSwatch" style="background:#0f766e;"></i> Current guess</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>Why This Happens</h2>
+        <span class="sub" id="modeTag">Implicit Midpoint (P-IMLA)</span>
+      </div>
+
+      <div class="status-box" id="statusBox">
+        <strong id="statusTitle">Calibrated uncertainty at large steps</strong>
+        <span id="statusBody">The sampler recovers crisp edges and stays inside the true 95% band.</span>
+      </div>
+
+      <div class="budget-card">
+        <h3>Why Spread Explodes or Stays Exact (Single Sharp Feature)</h3>
+        <p id="budgetDesc">Track one sharp edge frequency (mode k=10). At equilibrium, variance equals leftover carryover from the last step plus fresh random noise. True uncertainty sits at the dashed 100% mark.</p>
+        <div class="bar-wrap">
+          <div class="target-line" style="left:20%;"></div>
+          <div class="target-tag" style="left:20%;">100% True Spread</div>
+          <div class="bar-track">
+            <div class="bar-mem" id="barMem" style="width:10%"></div>
+            <div class="bar-noise" id="barNoise" style="width:10%"></div>
+            <div class="bar-excess" id="barExcess" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="bar-legend">
+          <span id="barLegendLeft">Carryover + Fresh noise = 100%</span>
+          <span id="barLegendRight">Equilibrium: 1.00&times;</span>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric">
+          <div class="k">Draw-to-draw jitter (pixel std)</div>
+          <div class="v" id="mPixStd">Warming up…</div>
+          <div class="k" id="mTrueStd">Target: 0.102</div>
+        </div>
+        <div class="metric">
+          <div class="k">Sharp-edge recovery</div>
+          <div class="v" id="mEdgeLag">Fast</div>
+          <div class="k" id="mCond">Blur stiffness (max/min): 259&times;</div>
+        </div>
+      </div>
+
+      <details class="math-note">
+        <summary>Show exact 1D equations from the paper</summary>
+        <p>
+          1D posterior: H = A^T A / &sigma;&sup2; + &lambda; D^T D + &eta; I (&sigma;_blur=2.5, &sigma;=0.01, &lambda;=30, &eta;=0.01, &kappa;=259).<br/>
+          Preconditioned Explicit (P-ULA): r = 1 - &delta;, stationary variance = 1 / (1 - &delta;/2) &rarr; blows up at &delta; &ge; 2.<br/>
+          Implicit Midpoint (P-IMLA, Prop. 1): r = (1 - a)/(1 + a) with a = &delta;/2; ((1-a)&sup2; + 4a)/(1+a)&sup2; &equiv; 1 for every &delta; &gt; 0.
+        </p>
+      </details>
+    </section>
+  </main>
+
   <section class="controls">
-    <div class="ctrl-group">
-      <div class="ctrl-head">
-        <span>Step size <code>&delta;</code> (implicit stability threshold = <code>2.0</code> for explicit Euler)</span>
-        <strong id="deltaVal">1.50</strong>
+    <div class="ctrl-block">
+      <span>Row shape:</span>
+      <div class="seg" id="shapeBtns">
+        <button data-shape="step" class="active">Step Edge</button>
+        <button data-shape="bars">Two Bars</button>
+        <button data-shape="slit">Narrow Slit</button>
       </div>
+    </div>
+
+    <div class="ctrl-block">
+      <span>Sampler:</span>
+      <div class="seg" id="samplerBtns">
+        <button data-sampler="ula">Plain Explicit (ULA)</button>
+        <button data-sampler="pula">Preconditioned Explicit (P-ULA)</button>
+        <button data-sampler="pimla" class="active">Implicit Midpoint (P-IMLA)</button>
+      </div>
+    </div>
+
+    <div class="slider-block">
+      <span>Step size &delta;:</span>
       <input id="deltaSlider" type="range" min="0.10" max="2.40" step="0.05" value="1.50" />
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-head">
-        <span>Valley stretch / condition number <code>&kappa;</code></span>
-        <strong id="kappaVal">25</strong>
-      </div>
-      <input id="kappaSlider" type="range" min="4" max="100" step="1" value="25" />
-    </div>
-    <div class="btn-row">
-      <select id="leftMode" title="Left panel explicit method">
-        <option value="pula">Left: Preconditioned Explicit (P-ULA)</option>
-        <option value="ula">Left: Unpreconditioned Explicit (ULA)</option>
-      </select>
-      <button class="primary" id="btnExact">Jump to &delta; = 2.0 (Exact Cayley)</button>
-      <button id="btnReset">Reseed</button>
-    </div>
-  </section>
-
-  <section class="grid">
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title" id="leftTitle">Explicit Euler (P-ULA, M = H)</span>
-        <span class="badge badge-warn" id="leftBadge">VR = --</span>
-      </div>
-      <div class="math-line" id="leftMath">r = 1 - &delta; | exact VR = 1 / (1 - &delta;/2)</div>
-      <canvas id="leftCanvas"></canvas>
+      <strong id="deltaVal">1.50</strong>
+      <button class="btn" data-d="0.40">0.4 (Small)</button>
+      <button class="btn" data-d="1.85">1.85 (Large)</button>
+      <button class="btn" data-d="2.00">2.0 (Boundary)</button>
     </div>
 
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">Preconditioned Implicit Midpoint (P-IMLA, M = H)</span>
-        <span class="badge badge-ok" id="rightBadge">VR = 1.000</span>
-      </div>
-      <div class="math-line" id="rightMath">r = (1 - &delta;/2)/(1 + &delta;/2) | ((1-a)&sup2; + 4a)/(1+a)&sup2; &equiv; 1</div>
-      <canvas id="rightCanvas"></canvas>
-    </div>
-  </section>
-
-  <section class="footer-strip">
-    <div class="takeaway">
-      <b>1. Why unpreconditioned ULA stalls:</b> With <code>&kappa; = 25</code>, stability forces <code>&delta; &lt; 2/&kappa;</code>. Along the flat <code>x<sub>1</sub></code> axis, samples barely crawl while <code>x<sub>2</sub></code> hits the wall.
-    </div>
-    <div class="takeaway">
-      <b>2. The P-ULA trap:</b> Preconditioning (<code>M = H</code>) makes curvature <code>1</code> everywhere, <i>but</i> explicit Euler still adds <code>&sigma;&sup2;<sub>emp</sub> / &sigma;&sup2;<sub>true</sub> = 1/(1 - &delta;/2)</code> inflation &mdash; <b>4&times;</b> too wide at <code>&delta;=1.5</code>, exploding at <code>&delta; &ge; 2</code>.
-    </div>
-    <div class="takeaway">
-      <b>3. Cayley cancellation in P-IMLA:</b> Evaluating gradients at the midpoint <code>(X<sub>n</sub>+X<sub>n+1</sub>)/2</code> gives exact variance <code>1.000</code> for <i>every</i> <code>&delta; &gt; 0</code> &mdash; and at <code>&delta; = 2.0</code>, <code>r = 0</code> (1-step exact draws!).
+    <div class="ctrl-block">
+      <button class="btn" id="btnStep">Step 1&times;</button>
+      <button class="btn primary" id="btnPlay">Pause</button>
+      <button class="btn" id="btnReset">New Noise</button>
     </div>
   </section>
 
 <script>
 (() => {
-  const leftCanvas = document.getElementById("leftCanvas");
-  const rightCanvas = document.getElementById("rightCanvas");
-  const deltaSlider = document.getElementById("deltaSlider");
-  const kappaSlider = document.getElementById("kappaSlider");
-  const deltaVal = document.getElementById("deltaVal");
-  const kappaVal = document.getElementById("kappaVal");
-  const leftMode = document.getElementById("leftMode");
-  const leftTitle = document.getElementById("leftTitle");
-  const leftBadge = document.getElementById("leftBadge");
-  const rightBadge = document.getElementById("rightBadge");
-  const leftMath = document.getElementById("leftMath");
-  const rightMath = document.getElementById("rightMath");
+  const N = 64;
+  const SIGMA_BLUR = 2.5;
+  const SIGMA_NOISE = 0.01;
+  const LAMBDA_SMOOTH = 30.0;
+  const ETA_RIDGE = 0.01;
 
-  let randSpare = null;
-  function randn() {
-    if (randSpare !== null) {
-      const v = randSpare;
-      randSpare = null;
-      return v;
+  // Minimal radix-2 1D FFT (N = 64)
+  function fft1d(reIn, imIn, inverse = false) {
+    const re = new Float64Array(reIn);
+    const im = new Float64Array(imIn);
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        [re[i], re[j]] = [re[j], re[i]];
+        [im[i], im[j]] = [im[j], im[i]];
+      }
     }
+    const sign = inverse ? 1 : -1;
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (sign * 2 * Math.PI) / len;
+      const wlenR = Math.cos(ang), wlenI = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let wR = 1, wI = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const uR = re[i + j], uI = im[i + j];
+          const vR = re[i + j + len / 2] * wR - im[i + j + len / 2] * wI;
+          const vI = re[i + j + len / 2] * wI + im[i + j + len / 2] * wR;
+          re[i + j] = uR + vR;
+          im[i + j] = uI + vI;
+          re[i + j + len / 2] = uR - vR;
+          im[i + j + len / 2] = uI - vI;
+          const nextWR = wR * wlenR - wI * wlenI;
+          wI = wR * wlenI + wI * wlenR;
+          wR = nextWR;
+        }
+      }
+    }
+    if (inverse) {
+      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+    return [re, im];
+  }
+
+  let spare = null;
+  function randn() {
+    if (spare !== null) { const v = spare; spare = null; return v; }
     let u = 0, v = 0;
     while (u === 0) u = Math.random();
     while (v === 0) v = Math.random();
-    const mag = Math.sqrt(-2.0 * Math.log(u));
-    randSpare = mag * Math.sin(2.0 * Math.PI * v);
-    return mag * Math.cos(2.0 * Math.PI * v);
+    const m = Math.sqrt(-2 * Math.log(u));
+    spare = m * Math.sin(2 * Math.PI * v);
+    return m * Math.cos(2 * Math.PI * v);
   }
 
-  const N_PARTICLES = 180;
-  let leftPts = [];
-  let rightPts = [];
-  let stepCount = 0;
-
-  function reseed() {
-    leftPts = [];
-    rightPts = [];
-    stepCount = 0;
-    for (let i = 0; i < N_PARTICLES; i++) {
-      leftPts.push([randn() * 0.4, randn() * 0.4]);
-      rightPts.push([randn() * 0.4, randn() * 0.4]);
-    }
+  // Build exact 1D periodic Gaussian blur + smoothness prior eigenvalues
+  const kern = new Float64Array(N);
+  let kSum = 0;
+  for (let i = 0; i < N; i++) {
+    const d = i <= N / 2 ? i : i - N;
+    const val = Math.exp(-(d * d) / (2 * SIGMA_BLUR * SIGMA_BLUR));
+    kern[i] = val;
+    kSum += val;
   }
+  for (let i = 0; i < N; i++) kern[i] /= kSum;
+  const [A_re, A_im] = fft1d(kern, new Float64Array(N), false);
+  const H_hat = new Float64Array(N);
+  let H_max = 0, H_min = Infinity;
+  for (let k = 0; k < N; k++) {
+    const a2 = A_re[k] * A_re[k] + A_im[k] * A_im[k];
+    const s = Math.sin((Math.PI * k) / N);
+    const dtd = 4 * s * s;
+    const h = a2 / (SIGMA_NOISE * SIGMA_NOISE) + LAMBDA_SMOOTH * dtd + ETA_RIDGE;
+    H_hat[k] = h;
+    if (h > H_max) H_max = h;
+    if (h < H_min) H_min = h;
+  }
+  const KAPPA = H_max / H_min;
 
-  function stepSim(delta, kappa, mode) {
-    stepCount++;
-    const stdTrue1 = 1.0;
-    const stdTrue2 = 1.0 / Math.sqrt(kappa);
+  // Analytical pixelwise posterior std = sqrt( (1/N) * sum_k 1/H_hat[k] )
+  let invSum = 0;
+  for (let k = 0; k < N; k++) invSum += 1.0 / H_hat[k];
+  const TRUE_PIX_STD = Math.sqrt(invSum / N);
 
-    // Left: Explicit Euler (P-ULA or ULA)
-    if (mode === "pula") {
-      const r = 1.0 - delta;
-      const noiseScale = Math.sqrt(2.0 * delta);
-      for (let i = 0; i < N_PARTICLES; i++) {
-        let [x1, x2] = leftPts[i];
-        x1 = r * x1 + noiseScale * stdTrue1 * randn();
-        x2 = r * x2 + noiseScale * stdTrue2 * randn();
-        // Clamp only for canvas safety when diverging
-        if (!Number.isFinite(x1) || Math.abs(x1) > 80) x1 = Math.sign(x1 || 1) * 80;
-        if (!Number.isFinite(x2) || Math.abs(x2) > 80) x2 = Math.sign(x2 || 1) * 80;
-        leftPts[i] = [x1, x2];
+  function buildTruth(shapeName) {
+    const x = new Float64Array(N);
+    if (shapeName === "step") {
+      for (let i = 0; i < N; i++) x[i] = (i >= 18 && i < 46) ? 0.88 : 0.14;
+    } else if (shapeName === "bars") {
+      for (let i = 0; i < N; i++) {
+        x[i] = ((i >= 12 && i < 24) || (i >= 38 && i < 50)) ? 0.90 : 0.12;
       }
     } else {
-      // Unpreconditioned ULA capped or raw step delta_eff = delta / kappa?
-      // Show actual unpreconditioned step scaled by 1/kappa so user sees slow x1 vs edge x2, OR direct delta_ula = delta / (0.5 * kappa)
-      const dUla = Math.min(delta / kappa, 2.2 / kappa);
-      const r1 = 1.0 - dUla * 1.0;
-      const r2 = 1.0 - dUla * kappa;
-      const ns = Math.sqrt(2.0 * dUla);
-      for (let i = 0; i < N_PARTICLES; i++) {
-        let [x1, x2] = leftPts[i];
-        x1 = r1 * x1 + ns * randn();
-        x2 = r2 * x2 + ns * randn();
-        if (!Number.isFinite(x1) || Math.abs(x1) > 80) x1 = Math.sign(x1 || 1) * 80;
-        if (!Number.isFinite(x2) || Math.abs(x2) > 80) x2 = Math.sign(x2 || 1) * 80;
-        leftPts[i] = [x1, x2];
+      for (let i = 0; i < N; i++) x[i] = (i >= 28 && i < 36) ? 0.92 : 0.15;
+    }
+    return x;
+  }
+
+  let shape = "step";
+  let sampler = "pimla";
+  let delta = 1.50;
+  let playing = true;
+  let stepNum = 0;
+
+  let xTrue = new Float64Array(N);
+  let yObs = new Float64Array(N);
+  let mu_re = new Float64Array(N);
+  let mu_im = new Float64Array(N);
+  let xhat_re = new Float64Array(N);
+  let xhat_im = new Float64Array(N);
+  let xCur = new Float64Array(N);
+  let ghosts = [];
+  let sumX = new Float64Array(N);
+  let sumX2 = new Float64Array(N);
+  let statCount = 0;
+
+  function makeObservation() {
+    xTrue = buildTruth(shape);
+    const [xt_re, xt_im] = fft1d(xTrue, new Float64Array(N), false);
+    const b_re = new Float64Array(N), b_im = new Float64Array(N);
+    for (let k = 0; k < N; k++) {
+      b_re[k] = A_re[k] * xt_re[k] - A_im[k] * xt_im[k];
+      b_im[k] = A_re[k] * xt_im[k] + A_im[k] * xt_re[k];
+    }
+    const [yClean] = fft1d(b_re, b_im, true);
+    for (let i = 0; i < N; i++) yObs[i] = yClean[i] + SIGMA_NOISE * randn();
+
+    const [y_re, y_im] = fft1d(yObs, new Float64Array(N), false);
+    for (let k = 0; k < N; k++) {
+      // A_hat^* * y_hat / sigma^2 / H_hat
+      const hd_re = (A_re[k] * y_re[k] + A_im[k] * y_im[k]) / (SIGMA_NOISE * SIGMA_NOISE);
+      const hd_im = (A_re[k] * y_im[k] - A_im[k] * y_re[k]) / (SIGMA_NOISE * SIGMA_NOISE);
+      mu_re[k] = hd_re / H_hat[k];
+      mu_im[k] = hd_im / H_hat[k];
+    }
+    resetChain();
+  }
+
+  function resetChain() {
+    // Initialize chain at the blurry camera measurement so you watch edges sharpen or stall
+    const [y_re, y_im] = fft1d(yObs, new Float64Array(N), false);
+    xhat_re = new Float64Array(y_re);
+    xhat_im = new Float64Array(y_im);
+    xCur = new Float64Array(yObs);
+    ghosts = [];
+    sumX = new Float64Array(N);
+    sumX2 = new Float64Array(N);
+    statCount = 0;
+    stepNum = 0;
+  }
+
+  function stepSampler() {
+    stepNum++;
+    // Generate Hermitian white noise in DFT space: Cov(IFFT(xi_hat)) = I_N
+    const xi_re = new Float64Array(N);
+    const xi_im = new Float64Array(N);
+    xi_re[0] = Math.sqrt(N) * randn();
+    xi_re[N / 2] = Math.sqrt(N) * randn();
+    for (let k = 1; k < N / 2; k++) {
+      const zr = Math.sqrt(N / 2) * randn();
+      const zi = Math.sqrt(N / 2) * randn();
+      xi_re[k] = zr; xi_im[k] = zi;
+      xi_re[N - k] = zr; xi_im[N - k] = -zi;
+    }
+
+    for (let k = 0; k < N; k++) {
+      const h = H_hat[k];
+      const d_re = xhat_re[k] - mu_re[k];
+      const d_im = xhat_im[k] - mu_im[k];
+      let r, nScale;
+
+      if (sampler === "ula") {
+        // Unpreconditioned Euler step scaled to max curvature H_max so slider 2.0 = stability limit
+        const dt = delta / H_max;
+        r = 1.0 - dt * h;
+        nScale = Math.sqrt(2.0 * dt);
+      } else if (sampler === "pula") {
+        r = 1.0 - delta;
+        nScale = Math.sqrt((2.0 * delta) / h);
+      } else {
+        const a = 0.5 * delta;
+        r = (1.0 - a) / (1.0 + a);
+        nScale = (2.0 * Math.sqrt(a)) / ((1.0 + a) * Math.sqrt(h));
+      }
+
+      let nr = mu_re[k] + r * d_re + nScale * xi_re[k];
+      let ni = mu_im[k] + r * d_im + nScale * xi_im[k];
+      // Prevent NaN overflow on blown-up explicit runs while keeping visible divergence
+      const cap = 500.0 * Math.sqrt(N);
+      if (!Number.isFinite(nr) || Math.abs(nr) > cap) nr = Math.sign(nr || 1) * cap;
+      if (!Number.isFinite(ni) || Math.abs(ni) > cap) ni = Math.sign(ni || 1) * cap;
+      xhat_re[k] = nr;
+      xhat_im[k] = ni;
+    }
+
+    const [spatial] = fft1d(xhat_re, xhat_im, true);
+    xCur = spatial;
+    ghosts.push(new Float64Array(spatial));
+    if (ghosts.length > 14) ghosts.shift();
+
+    if (stepNum > 10) {
+      statCount++;
+      for (let i = 0; i < N; i++) {
+        sumX[i] += spatial[i];
+        sumX2[i] += spatial[i] * spatial[i];
       }
     }
-
-    // Right: P-IMLA (Exact Cayley midpoint, M = H)
-    const a = 0.5 * delta;
-    const rImp = (1.0 - a) / (1.0 + a);
-    const noiseImp = (2.0 * Math.sqrt(a)) / (1.0 + a);
-    for (let i = 0; i < N_PARTICLES; i++) {
-      let [x1, x2] = rightPts[i];
-      x1 = rImp * x1 + noiseImp * stdTrue1 * randn();
-      x2 = rImp * x2 + noiseImp * stdTrue2 * randn();
-      rightPts[i] = [x1, x2];
-    }
   }
 
-  function stats(pts, kappa) {
-    let sx1 = 0, sx2 = 0, sxx1 = 0, sxx2 = 0;
-    for (let i = 0; i < pts.length; i++) {
-      const x1 = pts[i][0], x2 = pts[i][1];
-      sx1 += x1; sx2 += x2;
-      sxx1 += x1 * x1; sxx2 += x2 * x2;
-    }
-    const n = pts.length;
-    const m1 = sx1 / n, m2 = sx2 / n;
-    const v1 = Math.max(0, sxx1 / n - m1 * m1);
-    const v2 = Math.max(0, sxx2 / n - m2 * m2);
-    const vr1 = v1 / 1.0;
-    const vr2 = v2 / (1.0 / kappa);
-    return { m1, m2, s1: Math.sqrt(v1), s2: Math.sqrt(v2), vrAvg: 0.5 * (vr1 + vr2), vr1, vr2 };
-  }
-
-  function drawPanel(canvas, pts, kappa, color, st) {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(260, Math.floor(rect.width * dpr));
-    const h = Math.max(220, Math.floor(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+  function drawStrip(canvas, arr) {
     const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(N, 1);
+    for (let i = 0; i < N; i++) {
+      const v = Math.max(0, Math.min(255, Math.round(arr[i] * 255)));
+      const idx = i * 4;
+      img.data[idx] = v;
+      img.data[idx + 1] = v;
+      img.data[idx + 2] = v;
+      img.data[idx + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  const plotCanvas = document.getElementById("plotCanvas");
+  function drawPlot() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = plotCanvas.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width * dpr));
+    const h = Math.max(190, Math.floor(rect.height * dpr));
+    if (plotCanvas.width !== w || plotCanvas.height !== h) {
+      plotCanvas.width = w;
+      plotCanvas.height = h;
+    }
+    const ctx = plotCanvas.getContext("2d");
     ctx.clearRect(0, 0, w, h);
 
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const viewSpan = 4.2; // +/- 4.2 units along x1
-    const scale = Math.min(w, h) / (2 * viewSpan);
+    const padL = 34 * dpr, padR = 10 * dpr, padT = 14 * dpr, padB = 22 * dpr;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+    const yMin = -0.35, yMax = 1.35;
+    const toX = (i) => padL + (i / (N - 1)) * pw;
+    const toY = (v) => padT + ((yMax - Math.max(yMin, Math.min(yMax, v))) / (yMax - yMin)) * ph;
 
-    // Subtle axes
-    ctx.strokeStyle = "#1e2944";
+    // Horizontal guides at 0.0 and 1.0
+    ctx.strokeStyle = "#e5e0d6";
     ctx.lineWidth = 1 * dpr;
-    ctx.beginPath();
-    ctx.moveTo(0, cy); ctx.lineTo(w, cy);
-    ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
-    ctx.stroke();
+    ctx.font = `${10 * dpr}px system-ui, sans-serif`;
+    ctx.fillStyle = "#5a6270";
+    for (const yv of [0.0, 0.5, 1.0]) {
+      const py = toY(yv);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+      ctx.fillText(yv.toFixed(1), 4 * dpr, py + 3 * dpr);
+    }
+    ctx.fillText("pixel 0", padL, h - 6 * dpr);
+    ctx.fillText("pixel 63", w - padR - 42 * dpr, h - 6 * dpr);
 
-    // True 2-sigma target ellipse
-    const rxTrue = 2.0 * 1.0 * scale;
-    const ryTrue = 2.0 * (1.0 / Math.sqrt(kappa)) * scale;
+    // Honest +/- 2 sigma band around analytical posterior mean
+    const [muSpatial] = fft1d(mu_re, mu_im, true);
+    ctx.fillStyle = "rgba(30, 58, 95, 0.12)";
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const px = toX(i), py = toY(muSpatial[i] + 2 * TRUE_PIX_STD);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    for (let i = N - 1; i >= 0; i--) {
+      ctx.lineTo(toX(i), toY(muSpatial[i] - 2 * TRUE_PIX_STD));
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // True signal dashed
     ctx.save();
-    ctx.setLineDash([6 * dpr, 5 * dpr]);
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+    ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.strokeStyle = "#1e3a5f";
     ctx.lineWidth = 1.6 * dpr;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rxTrue, Math.max(2 * dpr, ryTrue), 0, 0, Math.PI * 2);
+    for (let i = 0; i < N; i++) {
+      const px = toX(i), py = toY(xTrue[i]);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
     ctx.stroke();
     ctx.restore();
 
-    // Empirical 2-sigma ellipse
-    const rxEmp = Math.min(w * 2, 2.0 * st.s1 * scale);
-    const ryEmp = Math.min(h * 2, 2.0 * st.s2 * scale);
-    ctx.strokeStyle = color;
+    // Ghost samples
+    const lineCol = (sampler === "pula" && delta >= 1.4) ? "200, 62, 43" : (sampler === "ula" ? "180, 83, 9" : "15, 118, 110");
+    for (let g = 0; g < ghosts.length - 1; g++) {
+      const alpha = 0.08 + 0.16 * (g / ghosts.length);
+      ctx.strokeStyle = `rgba(${lineCol}, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const px = toX(i), py = toY(ghosts[g][i]);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Current guess
+    ctx.strokeStyle = `rgb(${lineCol})`;
     ctx.lineWidth = 2.2 * dpr;
     ctx.beginPath();
-    ctx.ellipse(cx + st.m1 * scale, cy - st.m2 * scale, Math.max(2 * dpr, rxEmp), Math.max(2 * dpr, ryEmp), 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Particles
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.78;
-    const rad = 2.6 * dpr;
-    for (let i = 0; i < pts.length; i++) {
-      const px = cx + pts[i][0] * scale;
-      const py = cy - pts[i][1] * scale;
-      if (px >= -10 && px <= w + 10 && py >= -10 && py <= h + 10) {
-        ctx.beginPath();
-        ctx.arc(px, py, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    for (let i = 0; i < N; i++) {
+      const px = toX(i), py = toY(xCur[i]);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
     }
-    ctx.globalAlpha = 1.0;
-
-    // Legend
-    ctx.fillStyle = "#93a3c4";
-    ctx.font = `${11 * dpr}px system-ui, sans-serif`;
-    ctx.fillText("Dashed = True 2σ target | Solid = Empirical 2σ", 10 * dpr, 18 * dpr);
+    ctx.stroke();
   }
 
-  function updateUI(delta, kappa, mode, stL, stR) {
-    deltaVal.textContent = delta.toFixed(2);
-    kappaVal.textContent = String(kappa);
+  function updateSidebar() {
+    document.getElementById("stepCounter").textContent = `Step ${stepNum}`;
+    document.getElementById("deltaVal").textContent = delta.toFixed(2);
+    document.getElementById("mCond").textContent = `Blur stiffness (max/min): ${Math.round(KAPPA)}×`;
+    document.getElementById("mTrueStd").textContent = `Target: ${TRUE_PIX_STD.toFixed(3)}`;
 
-    const a = 0.5 * delta;
-    const rImp = (1.0 - a) / (1.0 + a);
-    rightMath.textContent = `r = ${rImp.toFixed(3)} | theoretical VR = 1.000 | empirical VR = ${stR.vrAvg.toFixed(3)}`;
-    rightBadge.textContent = `VR = ${stR.vrAvg.toFixed(2)} (Exact)`;
-    rightBadge.className = "badge badge-ok";
+    // Empirical pixel std over post-transient samples (no silent fake value before accumulation)
+    if (statCount < 6) {
+      document.getElementById("mPixStd").textContent = `Warming up (${stepNum}/16)`;
+    } else {
+      let s = 0;
+      for (let i = 0; i < N; i++) {
+        const m = sumX[i] / statCount;
+        const v = Math.max(0, sumX2[i] / statCount - m * m);
+        s += Math.sqrt(v);
+      }
+      const empStd = s / N;
+      document.getElementById("mPixStd").textContent = empStd > 99 ? ">99 (Blown up)" : empStd.toFixed(3);
+    }
 
-    if (mode === "pula") {
-      leftTitle.textContent = "Explicit Euler (P-ULA, M = H)";
+    const statusBox = document.getElementById("statusBox");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusBody = document.getElementById("statusBody");
+    const modeTag = document.getElementById("modeTag");
+    const curSwatch = document.getElementById("curLegendSwatch");
+
+    const barMem = document.getElementById("barMem");
+    const barNoise = document.getElementById("barNoise");
+    const barExcess = document.getElementById("barExcess");
+    const barLeft = document.getElementById("barLegendLeft");
+    const barRight = document.getElementById("barLegendRight");
+
+    // Track width covers 0% -> 500% so 100% True Spread sits at 20% width (1.50=400% vs 1.85=500%+ are distinct)
+    const SCALE = 0.2;
+
+    if (sampler === "ula") {
+      modeTag.textContent = "Plain Explicit (ULA)";
+      curSwatch.style.background = "#b45309";
+      const ratioEdge = H_hat[10] / H_max;
+      const movePct = delta * ratioEdge * 100;
+      const rEdge = 1.0 - delta * ratioEdge;
+      const vrEdge = delta < 2.0 ? 1.0 / (1.0 - 0.5 * delta * ratioEdge) : Infinity;
+      const carryPct = (rEdge * rEdge) * vrEdge * 100;
+      const noisePct = 2.0 * delta * ratioEdge * 100;
+      barMem.style.width = `${Math.min(20, carryPct * SCALE)}%`;
+      barNoise.style.width = `${Math.min(20, noisePct * SCALE)}%`;
+      barExcess.style.width = "0%";
+      barLeft.textContent = `Edge carryover (${carryPct.toFixed(1)}%) + Noise (${noisePct.toFixed(1)}%)`;
+      barRight.textContent = delta >= 2.0 ? "Average brightness unstable" : "Edge mode frozen";
+      document.getElementById("mEdgeLag").textContent = delta >= 2.0 ? "Unstable at k=0" : `Stalled (${movePct.toFixed(2)}%/step)`;
+      statusBox.className = "status-box warn";
       if (delta >= 2.0) {
-        leftMath.textContent = `r = ${(1 - delta).toFixed(2)} (|r| >= 1) -> UNSTABLE BLOW-UP`;
-        leftBadge.textContent = "DIVERGED";
-        leftBadge.className = "badge badge-bad";
+        statusTitle.textContent = "Stability ceiling hit on average brightness";
+        statusBody.textContent = "Even tiny steps fail above δ = 2.0 because the smoothest frequencies (k=0) hit the stability limit first.";
       } else {
-        const theoVR = 1.0 / (1.0 - delta / 2.0);
-        leftMath.textContent = `r = ${(1 - delta).toFixed(2)} | theoretical VR = ${theoVR.toFixed(2)}x | empirical VR = ${stL.vrAvg.toFixed(2)}x`;
-        leftBadge.textContent = `VR = ${stL.vrAvg.toFixed(2)}x`;
-        leftBadge.className = theoVR > 1.5 ? "badge badge-bad" : "badge badge-warn";
+        statusTitle.textContent = "Trapped by the sharpest curvature";
+        statusBody.textContent = `With ${Math.round(KAPPA)}× stiffness across frequencies, safe steps only move sharp edge details ${movePct.toFixed(2)}% per step, so edges stay blurry.`;
+      }
+    } else if (sampler === "pula") {
+      modeTag.textContent = "Preconditioned Explicit (P-ULA)";
+      curSwatch.style.background = "#c83e2b";
+      document.getElementById("mEdgeLag").textContent = delta >= 2.0 ? "Exploded" : "Fast";
+      if (delta >= 2.0) {
+        barMem.style.width = "20%";
+        barNoise.style.width = "0%";
+        barExcess.style.width = "80%";
+        barLeft.textContent = "Carryover + Noise diverges past 500%";
+        barRight.textContent = "Equilibrium: ∞ (Exploded)";
+        statusBox.className = "status-box bad";
+        statusTitle.textContent = "Overshoot blows up past δ = 2.0";
+        statusBody.textContent = "Every step shoots farther past the target than where it started, turning the pixel row into static.";
+      } else {
+        const vr = 1.0 / (1.0 - 0.5 * delta);
+        const r = 1.0 - delta;
+        // Exact stationary balance: r^2 * V_eq + 2*delta = V_eq
+        const carryPct = (r * r * vr) * 100;
+        const noisePct = (2.0 * delta) * 100;
+        const eqPct = vr * 100;
+        const baseCarry = Math.min(100, carryPct);
+        const baseNoise = Math.max(0, 100 - baseCarry);
+        const excess = Math.max(0, eqPct - 100);
+        barMem.style.width = `${baseCarry * SCALE}%`;
+        barNoise.style.width = `${baseNoise * SCALE}%`;
+        barExcess.style.width = `${Math.min(80, excess * SCALE)}%`;
+        barLeft.textContent = `Carryover (${carryPct.toFixed(0)}%) + Noise (${noisePct.toFixed(0)}%) = ${eqPct.toFixed(0)}%`;
+        barRight.textContent = `Equilibrium: ${vr.toFixed(2)}×`;
+        statusBox.className = vr > 1.6 ? "status-box bad" : "status-box warn";
+        statusTitle.textContent = vr > 1.6 ? `Artificial snow: ${vr.toFixed(1)}× inflated variance` : "Mild overshoot inflation";
+        statusBody.textContent = "Because it aims using only the starting slope, big steps overshoot and compound extra variance—making the pixel row noisier than reality.";
       }
     } else {
-      leftTitle.textContent = "Unpreconditioned Explicit (ULA, M = I)";
-      const dUla = Math.min(delta / kappa, 2.2 / kappa);
-      leftMath.textContent = `step capped at ${dUla.toFixed(4)} = O(1/κ) | flat axis x1 stalls: emp VR1 = ${stL.vr1.toFixed(2)}x`;
-      leftBadge.textContent = `x1 VR = ${stL.vr1.toFixed(2)}x (Stalled)`;
-      leftBadge.className = stL.vr1 < 0.7 ? "badge badge-warn" : "badge badge-ok";
+      modeTag.textContent = "Implicit Midpoint (P-IMLA)";
+      curSwatch.style.background = "#0f766e";
+      const a = 0.5 * delta;
+      const r = (1.0 - a) / (1.0 + a);
+      const memPct = r * r * 100;
+      const noisePct = (4.0 * a) / ((1.0 + a) * (1.0 + a)) * 100;
+      barMem.style.width = `${memPct * SCALE}%`;
+      barNoise.style.width = `${noisePct * SCALE}%`;
+      barExcess.style.width = "0%";
+      barLeft.textContent = `Carryover (${memPct.toFixed(0)}%) + Noise (${noisePct.toFixed(0)}%) = 100%`;
+      barRight.textContent = "Equilibrium: 1.00× (Exact)";
+      document.getElementById("mEdgeLag").textContent = Math.abs(delta - 2.0) < 0.06 ? "1-step exact!" : "Fast & crisp";
+      statusBox.className = "status-box";
+      if (Math.abs(delta - 2.0) < 0.06) {
+        statusTitle.textContent = "Exact independent draws at δ = 2.0";
+        statusBody.textContent = "At δ = 2.0, carryover from the previous guess drops to 0% and fresh noise fills 100%—every step is a brand-new exact sample.";
+      } else {
+        statusTitle.textContent = "Sharp edges with zero extra noise";
+        statusBody.textContent = "Evaluating the slope at the midpoint cancels overshoot completely: carryover and fresh noise always sum to 100% at any step size.";
+      }
     }
   }
 
-  document.getElementById("btnExact").addEventListener("click", () => {
-    deltaSlider.value = "2.00";
-    reseed();
+  function render() {
+    drawStrip(document.getElementById("stripTrue"), xTrue);
+    drawStrip(document.getElementById("stripObs"), yObs);
+    drawStrip(document.getElementById("stripCur"), xCur);
+    drawPlot();
+    updateSidebar();
+  }
+
+  // Event wiring
+  document.getElementById("shapeBtns").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-shape]");
+    if (!b) return;
+    shape = b.dataset.shape;
+    document.querySelectorAll("#shapeBtns button").forEach((x) => x.classList.toggle("active", x === b));
+    makeObservation();
+    render();
   });
-  document.getElementById("btnReset").addEventListener("click", reseed);
-  leftMode.addEventListener("change", reseed);
-  kappaSlider.addEventListener("input", reseed);
 
-  reseed();
-  let last = 0;
-  function loop(ts) {
-    if (ts - last > 55) {
-      last = ts;
-      const delta = parseFloat(deltaSlider.value);
-      const kappa = parseFloat(kappaSlider.value);
-      const mode = leftMode.value;
-      stepSim(delta, kappa, mode);
-      const stL = stats(leftPts, kappa);
-      const stR = stats(rightPts, kappa);
-      const leftColor = (mode === "pula" && delta >= 1.4) ? "#ef4444" : "#f59e0b";
-      drawPanel(leftCanvas, leftPts, kappa, leftColor, stL);
-      drawPanel(rightCanvas, rightPts, kappa, "#10b981", stR);
-      updateUI(delta, kappa, mode, stL, stR);
+  document.getElementById("samplerBtns").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sampler]");
+    if (!b) return;
+    sampler = b.dataset.sampler;
+    document.querySelectorAll("#samplerBtns button").forEach((x) => x.classList.toggle("active", x === b));
+    resetChain();
+    render();
+  });
+
+  const deltaSlider = document.getElementById("deltaSlider");
+  deltaSlider.addEventListener("input", () => {
+    delta = parseFloat(deltaSlider.value);
+    resetChain();
+    render();
+  });
+
+  document.querySelectorAll("button[data-d]").forEach((b) => {
+    b.addEventListener("click", () => {
+      delta = parseFloat(b.dataset.d);
+      deltaSlider.value = delta.toFixed(2);
+      resetChain();
+      render();
+    });
+  });
+
+  document.getElementById("btnStep").addEventListener("click", () => {
+    playing = false;
+    document.getElementById("btnPlay").textContent = "Play";
+    stepSampler();
+    render();
+  });
+
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    playing = !playing;
+    document.getElementById("btnPlay").textContent = playing ? "Pause" : "Play";
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    makeObservation();
+    render();
+  });
+
+  makeObservation();
+  render();
+
+  let lastT = 0;
+  function tick(t) {
+    if (playing && t - lastT > 110) {
+      lastT = t;
+      stepSampler();
+      render();
     }
-    requestAnimationFrame(loop);
+    requestAnimationFrame(tick);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>
