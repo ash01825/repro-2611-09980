@@ -13,7 +13,6 @@ artifacts:
   github_repo: "https://github.com/ash01825/repro-2611-09980"
   hf_dataset: "https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980"
   hf_model: "https://huggingface.co/ash01825/qwen2.5-coder-7b-jp-imla-grpo"
-  hf_workflow_space: "https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/neurips26-workflow-jpimla-2611.09980"
   hf_explainer_space: "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
 claims:
   - claim_id: "2611.09980v1/table-4-and-table-10"
@@ -27,6 +26,5 @@ claims:
       jp_imla_spread: 1.056
 categories:
   - rl-environment
-  - workflow-app
   - explainer
   - reproduction-modal

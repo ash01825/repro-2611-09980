@@ -56,7 +56,6 @@
     }
   },
   "spaces": {
-    "workflow_app": "https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/neurips26-workflow-jpimla-2611.09980",
     "explainer": "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
   }
 }

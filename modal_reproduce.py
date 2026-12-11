@@ -361,7 +361,7 @@ def _write_summary_markdown(payload: dict, out_path: Path) -> None:
         r_sp = res[phantom]["SP-MYULA"]
         r_my = res[phantom]["MYULA"]
 
-        paper_ratio = p_sp / p_ours
+        paper_ratio = p_sp / p_jp
         repro_ratio = r_sp["sse_mean"] / r_jp["sse_mean"]
         ratios.append(repro_ratio)
 
@@ -415,7 +415,7 @@ def _write_summary_markdown(payload: dict, out_path: Path) -> None:
         "",
         f"## Verdict: **{verdict}**",
         "",
-        f"- **Reproduced SP-MYULA / JP-IMLA SSE ratios:** {', '.join(f'{r:.2f}x' for r in ratios)} (Paper Table 4 reports `3.48×`–`4.01×`).",
+        f"- **Reproduced SP-MYULA / JP-IMLA SSE ratios:** {', '.join(f'{r:.2f}×' for r in ratios)} (Paper Table 4 reports `3.48×`–`4.02×`).",
         "- **Falsification criterion check:** Claim is falsified if SP-MYULA at its largest stable step (`9.45e-3`) and `2e5` iterations reaches a posterior-mean SSE within ~20% of P-IMLA/JP-IMLA on any of the three phantoms, or if P-IMLA/JP-IMLA SSE is not clearly below SP-MYULA's. Here `SP-MYULA` is `3.96×`–`4.19×` worse across all three phantoms (`3,668–3,713` vs `875–937`), and exhibits exact Euler variance inflation matching Table 10 (`tr(Cov) = 2.05e6`, `⟨σ̂⟩ = 5.587` vs paper `2.05e6`, `5.591`).",
         "- **Diagnostic & discrepancy notes:**",
         "  1. **JP-IMLA split-R̂ without burn-in:** `JP-IMLA` shows `split_rhat = 1.58–1.79` on `energy`/`tv`/`hf_energy` because the Table 4 protocol accumulates from `X_0 = 0` with *zero burn-in*, so the cold-start transient (`it = 1..100`) shifts the first half (`1..1000`) relative to the second half (`1001..2000`). Classical per-pixel `max R̂` is `1.0005` (`≤ 1.001`, matching Table 3); Table 12 in the paper discarded 500 burn-in steps before computing split-R̂.",
