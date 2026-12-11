@@ -6,6 +6,8 @@ Independent reproduction and Harbor RL environment for Wang & Lu (2026), *"Preco
 
 ## Public Artifacts
 
+- **Main Reproduction Space:** [ash01825/neurips26-repro-2611.09980](https://huggingface.co/spaces/ash01825/neurips26-repro-2611.09980)
+- **Agent Trace (Dataset):** [ash01825/neurips26-trace-2611.09980](https://huggingface.co/datasets/ash01825/neurips26-trace-2611.09980)
 - **Harbor RL Environment (Dataset):** [ash01825/neurips26-rl-jp-imla-2611.09980](https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980)
 - **GRPO Post-Trained Model:** [ash01825/qwen2.5-coder-7b-jp-imla-grpo](https://huggingface.co/ash01825/qwen2.5-coder-7b-jp-imla-grpo)
 - **Interactive Explainer Space:** [ash01825/neurips26-explainer-pimla-2611.09980](https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980)

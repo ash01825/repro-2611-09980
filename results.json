@@ -56,6 +56,8 @@
     }
   },
   "spaces": {
+    "main_reproduction": "https://huggingface.co/spaces/ash01825/neurips26-repro-2611.09980",
     "explainer": "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
-  }
+  },
+  "agent_trace_dataset": "https://huggingface.co/datasets/ash01825/neurips26-trace-2611.09980"
 }

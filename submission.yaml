@@ -11,6 +11,8 @@ hardware:
   rl_training: "Modal H100-80GB (40 GRPO steps, ~$2.91) + Modal A100-80GB & L4 (eval)"
 artifacts:
   github_repo: "https://github.com/ash01825/repro-2611-09980"
+  hf_repro_space: "https://huggingface.co/spaces/ash01825/neurips26-repro-2611.09980"
+  hf_trace_dataset: "https://huggingface.co/datasets/ash01825/neurips26-trace-2611.09980"
   hf_dataset: "https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980"
   hf_model: "https://huggingface.co/ash01825/qwen2.5-coder-7b-jp-imla-grpo"
   hf_explainer_space: "https://huggingface.co/spaces/ash01825/neurips26-explainer-pimla-2611.09980"
