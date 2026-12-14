@@ -8,7 +8,7 @@ description = "Held-out 48x48 smooth P-IMLA with unseen spatially varying Fourie
 keywords = ["bayesian-imaging", "mcmc", "p-imla", "gaussian", "generalization"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "hard"
 category = "scientific-computing"
 

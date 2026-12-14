@@ -8,7 +8,7 @@ description = "Implement prox^M_{tau(f+g)}(w) via 2-block Fourier-ADMM and the P
 keywords = ["bayesian-imaging", "admm", "proximal", "total-variation", "certificate"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "medium"
 category = "scientific-computing"
 

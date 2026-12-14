@@ -8,7 +8,7 @@ description = "Implement `JP-IMLA` for $32 \\times 32$ TV deconvolution under he
 keywords = ["bayesian-imaging", "mcmc", "jp-imla", "total-variation", "preconditioning"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "medium"
 category = "scientific-computing"
 

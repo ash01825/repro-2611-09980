@@ -8,7 +8,7 @@ description = "Smooth preconditioned implicit midpoint Langevin (P-IMLA) on a 32
 keywords = ["bayesian-imaging", "mcmc", "p-imla", "gaussian", "preconditioning"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "easy"
 category = "scientific-computing"
 

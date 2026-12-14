@@ -8,7 +8,7 @@ description = "Held-out Algorithm 1 Picard P-IMLA_lambda sampler with M-norm Mor
 keywords = ["bayesian-imaging", "mcmc", "p-imla", "moreau-envelope", "picard"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "hard"
 category = "scientific-computing"
 

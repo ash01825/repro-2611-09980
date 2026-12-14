@@ -8,7 +8,7 @@ description = "Generalize `JP-IMLA` to an unseen $48 \\times 48$ TV deconvolutio
 keywords = ["bayesian-imaging", "mcmc", "jp-imla", "total-variation", "preconditioning"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "hard"
 category = "scientific-computing"
 

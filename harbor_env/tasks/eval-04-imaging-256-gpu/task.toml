@@ -8,7 +8,7 @@ description = "Flagship 256x256 GPU Bayesian TV deconvolution task (shepp_logan 
 keywords = ["bayesian-imaging", "mcmc", "langevin", "preconditioning", "total-variation", "gpu"]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "hard"
 category = "scientific-computing"
 

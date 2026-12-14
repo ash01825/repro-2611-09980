@@ -728,7 +728,7 @@ description = {desc_str}
 keywords = [{kw_str}]
 
 [metadata]
-author_name = "Ashutosh"
+author_name = "Arsh"
 difficulty = "{difficulty}"
 category = "scientific-computing"
 
