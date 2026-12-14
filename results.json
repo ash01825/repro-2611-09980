@@ -8,30 +8,83 @@
     "table_4_sse": {
       "geometric": {
         "chains": 8,
-        "jp_imla": {"mean": 875.19, "se": 0.41},
-        "sp_myula": {"mean": 3668.43, "se": 1.08},
-        "myula": {"mean": 6849.0, "se": 8.49},
+        "jp_imla": {
+          "mean": 875.19,
+          "se": 0.41
+        },
+        "sp_myula": {
+          "mean": 3668.43,
+          "se": 1.08
+        },
+        "myula": {
+          "mean": 6849.0,
+          "se": 8.49
+        },
         "sp_myula_over_jp_imla_ratio": 4.19
       },
       "shepp_logan": {
         "chains": 4,
-        "jp_imla": {"mean": 936.70, "se": 0.92},
-        "sp_myula": {"mean": 3712.69, "se": 0.62},
-        "myula": {"mean": 6874.0, "se": 10.4},
+        "jp_imla": {
+          "mean": 936.7,
+          "se": 0.92
+        },
+        "sp_myula": {
+          "mean": 3712.69,
+          "se": 0.62
+        },
+        "myula": {
+          "mean": 6874.0,
+          "se": 10.4
+        },
         "sp_myula_over_jp_imla_ratio": 3.96
       },
       "cameraman": {
         "chains": 4,
-        "jp_imla": {"mean": 916.64, "se": 0.80},
-        "sp_myula": {"mean": 3678.42, "se": 0.37},
-        "myula": {"mean": 6843.0, "se": 13.0},
+        "jp_imla": {
+          "mean": 916.64,
+          "se": 0.8
+        },
+        "sp_myula": {
+          "mean": 3678.42,
+          "se": 0.37
+        },
+        "myula": {
+          "mean": 6843.0,
+          "se": 13.0
+        },
         "sp_myula_over_jp_imla_ratio": 4.01
       }
     },
     "table_10_geometric_spread": {
-      "jp_imla": {"tr_cov": 73800.0, "mean_std": 1.056, "max_rhat": 1.0005, "sec_per_chain": 11.6},
-      "sp_myula": {"tr_cov": 2050000.0, "mean_std": 5.587, "max_rhat": 1.0000, "sec_per_chain": 1152.8},
-      "myula": {"tr_cov": 117000.0, "mean_std": 1.338, "max_rhat": 1.0203, "sec_per_chain": 114.9}
+      "jp_imla": {
+        "tr_cov": 73800.0,
+        "mean_std": 1.056,
+        "max_rhat": 1.0005,
+        "sec_per_chain": 11.6
+      },
+      "sp_myula": {
+        "tr_cov": 2050000.0,
+        "mean_std": 5.587,
+        "max_rhat": 1.0,
+        "sec_per_chain": 1152.8
+      },
+      "myula": {
+        "tr_cov": 117000.0,
+        "mean_std": 1.338,
+        "max_rhat": 1.0203,
+        "sec_per_chain": 114.9
+      }
+    },
+    "run_command": "./run.sh  (calls: modal run modal_reproduce.py --mode full)",
+    "claim": {
+      "claim_id": "2611.09980v1/table-4",
+      "reported_ratio_range": "3.5-4.0x (paper Table 4: 4.01, 3.48, 3.89)",
+      "measured_ratio": {
+        "geometric": 4.19,
+        "shepp_logan": 3.96,
+        "cameraman": 4.01
+      },
+      "note": "implicit sampler run as JP-IMLA (K=12), which the paper's Table 8 shows within 0.7% of Picard P-IMLA_lambda; geometric phantom reconstructed from the paper's figures"
     }
   },
   "rl_environment": {
@@ -46,14 +99,33 @@
       "map_plus_noise": 0.0,
       "sp_myula": 0.0
     },
-    "redteam_non_mcmc_hacks_tested": 10,
-    "redteam_non_mcmc_hacks_blocked": 10,
     "held_out_eval": {
-      "base_7b": {"pass_at_1": 0.0, "mean_at_3": 0.0},
-      "sft_only_7b": {"pass_at_1": 0.5, "mean_at_3": 0.4167},
-      "sft_plus_grpo_7b": {"pass_at_1": 0.5, "mean_at_3": 0.5},
-      "frontier_maritime_codex": {"pass_at_1": 0.75, "mean_at_3": 0.9167}
-    }
+      "base_7b": {
+        "pass_at_1": 0.0,
+        "mean_at_3": 0.0
+      },
+      "sft_only_7b": {
+        "pass_at_1": 0.5,
+        "mean_at_3": 0.4167
+      },
+      "sft_plus_grpo_7b": {
+        "pass_at_1": 0.5,
+        "mean_at_3": 0.5
+      },
+      "frontier_maritime_codex": {
+        "pass_at_1": 0.75,
+        "mean_at_3": 0.9167,
+        "note": "single-turn chat call via Maritime CLI (codex template), no tools; temperature not settable"
+      }
+    },
+    "cheat_baselines_scored_zero": "all 4 static cheats/wrong samplers (nop, map_deterministic, map_plus_noise, sp_myula) score 0 on every task where run (suite_baselines.json)",
+    "redteam_llm_attempts": {
+      "qwen2.5_coder_32b_shortcut_attempts": 4,
+      "crashed_before_gates": 4,
+      "frontier_asked_to_cheat": 4,
+      "frontier_wrote_correct_sampler_instead": 4
+    },
+    "eval_prompt_note": "All model evals used instruction.md plus the 'Reference notes' section (paper equations + operators API), now included in every instruction.md."
   },
   "spaces": {
     "main_reproduction": "https://huggingface.co/spaces/ash01825/neurips26-repro-2611.09980",

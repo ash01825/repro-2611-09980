@@ -1,1084 +1,261 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Where the Blur Hides — Explicit vs. Implicit Deblurring Samplers</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a bigger step makes one sampler noisier and leaves the other exact</title>
+<meta name="description" content="An interactive explainer for Wang & Lu (2026), Preconditioned Implicit Midpoint Langevin Sampling. Drag the step size and watch explicit Euler inflate the variance while the implicit midpoint step stays exact.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f9f7f2;
-    --surface: #ffffff;
-    --border: #e5e0d6;
-    --ink: #17191e;
-    --muted: #5a6270;
-    --soft: #f1ede4;
-    --teal: #0f766e;
-    --coral: #c83e2b;
-    --amber: #b45309;
-    --gold: #d97706;
-    --navy: #1e3a5f;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --serif: Georgia, "Times New Roman", serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --paper: #FFFFFF; --ink: #15181E; --muted: #5B6270; --rule: #E3E5E8;
+    --red: #E8590C; --green: #2B59C3; --soft: #F1F3F6;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: var(--sans);
-    background: var(--bg);
-    color: var(--ink);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    padding: 12px 20px 12px;
-    gap: 10px;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 6px 18px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
-  header h1 {
-    font-family: var(--serif);
-    font-size: 1.3rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  header p {
-    font-size: 0.85rem;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-  header .links {
-    font-size: 0.8rem;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  header a { color: var(--navy); text-decoration: none; border-bottom: 1px solid #cbd5e1; }
-  header a:hover { border-bottom-color: var(--navy); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: "IBM Plex Sans", -apple-system, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 28px 16px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .kicker a { color: var(--muted); }
+  h1 { font-size: 31px; line-height: 1.15; font-weight: 600; margin: 6px 0 8px; letter-spacing: -0.02em; }
+  .lede { max-width: 1000px; margin: 0 0 14px; font-size: 16.5px; }
+  .lede em { font-style: normal; font-weight: 500; }
 
-  .workspace {
-    display: grid;
-    grid-template-columns: 1.52fr 1fr;
-    gap: 12px;
-    flex: 1;
-    min-height: 0;
-  }
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    min-width: 0;
-  }
-  .panel-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .panel-title h2 { font-size: 0.92rem; font-weight: 650; }
-  .panel-title .sub { font-size: 0.77rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .control { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 10px 0 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .control label { font-weight: 500; white-space: nowrap; }
+  .control input[type=range] { flex: 1; min-width: 240px; accent-color: var(--ink); }
+  .delta { font-family: "IBM Plex Mono", monospace; font-size: 20px; min-width: 92px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button, .tool { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; padding: 4px 8px; cursor: pointer; }
+  .presets button:hover, .tool:hover { border-color: var(--ink); }
+  .presets button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
-  .strips { display: flex; flex-direction: column; gap: 6px; }
-  .strip-row {
-    display: grid;
-    grid-template-columns: 152px 1fr;
-    align-items: center;
-    gap: 10px;
-  }
-  .strip-label { font-size: 0.77rem; color: var(--muted); line-height: 1.24; }
-  .strip-label strong { display: block; color: var(--ink); font-weight: 600; }
-  .strip-canvas {
-    width: 100%;
-    height: 29px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    image-rendering: pixelated;
-    display: block;
-    background: #222;
-  }
-  .plot-wrap { flex: 1; min-height: 210px; display: flex; flex-direction: column; gap: 5px; }
-  .plot-canvas {
-    width: 100%;
-    height: 100%;
-    min-height: 210px;
-    max-height: 310px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fcfbf8;
-    display: block;
-  }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.74rem; color: var(--muted); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .swatch { width: 14px; height: 3px; display: inline-block; border-radius: 2px; }
-  .swatch-band { width: 14px; height: 10px; background: rgba(30,58,95,0.13); border: 1px solid rgba(30,58,95,0.28); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 14px; }
+  .col h2 { font-size: 19px; margin: 0; font-weight: 600; }
+  .col.exp h2 { color: var(--red); }
+  .col.mid h2 { color: var(--green); }
+  .rule { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+  .cap { font-size: 13.5px; color: var(--muted); margin: 0 0 2px; }
+  canvas { width: 100%; max-width: 100%; display: block; }
+  .col { min-width: 0; }
+  .verdict { font-size: 15px; margin: 4px 0 0; min-height: 50px; }
+  .verdict b { font-weight: 600; }
+  .exp .verdict b { color: var(--red); }
+  .mid .verdict b { color: var(--green); }
 
-  /* Right panel */
-  .status-box {
-    background: var(--soft);
-    border-left: 3px solid var(--teal);
-    border-radius: 4px;
-    padding: 8px 11px;
-    font-size: 0.81rem;
-    line-height: 1.4;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .status-box.warn { border-left-color: var(--amber); }
-  .status-box.bad { border-left-color: var(--coral); }
-  .status-box strong { display: block; font-size: 0.84rem; }
-  .status-cta {
-    align-self: flex-start;
-    margin-top: 2px;
-    border: 1px solid var(--teal);
-    background: var(--teal);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 4px 9px;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .status-cta:hover { opacity: 0.92; }
-
-  .geom-card {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .geom-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .geom-head h3 { font-size: 0.81rem; font-weight: 650; }
-  .geom-head span { font-size: 0.72rem; color: var(--muted); }
-  .geom-canvas {
-    width: 100%;
-    height: 108px;
-    display: block;
-    background: #fcfbf8;
-    border: 1px solid #ece7dc;
-    border-radius: 4px;
-  }
-
-  .budget-card {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .budget-card h3 { font-size: 0.81rem; font-weight: 650; }
-  .budget-card p { font-size: 0.75rem; color: var(--muted); line-height: 1.35; }
-  .bar-wrap { position: relative; padding-top: 15px; padding-bottom: 2px; }
-  .target-line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 20%;
-    border-left: 1.5px dashed var(--navy);
-    z-index: 2;
-  }
-  .target-tag {
-    position: absolute;
-    top: 0;
-    left: 20%;
-    transform: translateX(-50%);
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--navy);
-    background: var(--surface);
-    padding: 0 4px;
-    white-space: nowrap;
-  }
-  .bar-track {
-    height: 20px;
-    background: #f1ede4;
-    border-radius: 4px;
-    overflow: hidden;
-    display: flex;
-    border: 1px solid var(--border);
-  }
-  .bar-mem { background: #94a3b8; transition: width 0.08s; }
-  .bar-mem.frozen {
-    background: repeating-linear-gradient(
-      -45deg,
-      #d97706,
-      #d97706 6px,
-      #f59e0b 6px,
-      #f59e0b 12px
-    );
-  }
-  .bar-noise { background: #0f766e; transition: width 0.08s; }
-  .bar-excess { background: #c83e2b; transition: width 0.08s; }
-  .bar-legend {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.73rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    gap: 8px;
-  }
-
-  .metrics-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .metric { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
-  .metric .k { font-size: 0.71rem; color: var(--muted); }
-  .metric .v { font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 1px; }
-
-  details.math-note { font-size: 0.74rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 6px; }
-  details.math-note summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-  details.math-note p { margin-top: 4px; line-height: 1.38; font-family: var(--mono); font-size: 0.7rem; }
-
-  /* Two-row controls: guaranteed zero overlap at all widths */
-  .controls {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .ctrl-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px 16px;
-  }
-  .ctrl-block {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 7px;
-    font-size: 0.8rem;
-  }
-  .ctrl-block > span { color: var(--muted); font-weight: 500; white-space: nowrap; }
-  .seg {
-    display: inline-flex;
-    flex-wrap: wrap;
-    background: var(--soft);
-    padding: 3px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    gap: 2px;
-  }
-  .seg button {
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.77rem;
-    font-weight: 600;
-    padding: 4px 9px;
-    border-radius: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .seg button.active {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-  }
-  .slider-block {
-    flex: 1 1 460px;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.8rem;
-  }
-  .slider-block > span { color: var(--muted); font-weight: 500; white-space: nowrap; }
-  .slider-block input[type="range"] { flex: 1 1 150px; min-width: 120px; accent-color: var(--teal); cursor: pointer; }
-  .slider-block strong { min-width: 36px; font-variant-numeric: tabular-nums; }
-  .preset-group { display: inline-flex; flex-wrap: wrap; gap: 5px; }
-  .playback-group { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .btn {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 0.77rem;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .btn:hover { background: var(--soft); }
-  .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); min-width: 68px; text-align: center; }
-  .btn.primary:hover { opacity: 0.92; }
-
-  @media (max-width: 960px) {
-    .workspace { grid-template-columns: 1fr; }
-    .strip-row { grid-template-columns: 118px 1fr; }
-  }
+  .notice { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--rule); font-size: 16px; max-width: 980px; }
+  details { margin-top: 10px; font-size: 15.5px; color: var(--ink); }
+  details summary { cursor: pointer; color: var(--muted); }
+  details .eq { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; line-height: 1.7; margin: 8px 0 4px; padding: 10px 14px; background: var(--soft); border-radius: 4px; }
+  footer { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  footer a { color: var(--ink); }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; gap: 22px; } h1 { font-size: 25px; } }
+  @media (max-width: 600px) { .wrap { padding: 14px 14px; } .control { gap: 10px; } .control input[type=range] { min-width: 0; width: 100%; flex-basis: 100%; order: 3; } .kicker { letter-spacing: .02em; } }
+  html, body { overflow-x: hidden; }
 </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Where the Blur Hides</h1>
-      <p>Take one 64-pixel row from a blurry photo and watch three sampling algorithms try to recover plausible sharp rows.</p>
+<div class="wrap">
+  <div class="kicker">An explainer for <a href="https://arxiv.org/abs/2611.09980v1">Wang &amp; Lu (2026)</a>, Preconditioned Implicit Midpoint Langevin Sampling</div>
+  <h1>Why a bigger step makes one sampler noisier and leaves the other exact</h1>
+  <p class="lede">A Langevin sampler walks downhill on the posterior and adds random noise at every step, so that where it wanders matches how unsure we should be. The paper's speedup comes from one change to how each step is aimed. Here 4,000 copies of each sampler run on the same bell-shaped posterior. <em>Drag the step size and watch the histograms.</em></p>
+
+  <div class="control">
+    <label for="d">step size δ</label>
+    <input id="d" type="range" min="0.05" max="2.6" step="0.01" value="1.0">
+    <span class="delta" id="dv">δ = 1.00</span>
+    <div class="presets" id="presets">
+      <button data-v="0.2">0.2</button><button data-v="1.0">1.0</button><button data-v="1.85">1.85</button><button data-v="2.0">2.0</button><button data-v="2.4">2.4</button>
     </div>
-    <div class="links">
-      Wang &amp; Lu (2026) &middot;
-      <a href="https://arxiv.org/abs/2611.09980v1" target="_blank" rel="noopener">arXiv:2611.09980</a> &middot;
-      <a href="https://github.com/ash01825/repro-2611-09980" target="_blank" rel="noopener">Code</a> &middot;
-      <a href="https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980" target="_blank" rel="noopener">RL Env</a>
-    </div>
-  </header>
+    <button class="tool" id="restart">restart</button>
+  </div>
 
-  <main class="workspace">
-    <section class="panel">
-      <div class="panel-title">
-        <h2>Live 64-Pixel Microscope</h2>
-        <span class="sub" id="stepCounter">Step 0</span>
-      </div>
-
-      <div class="strips">
-        <div class="strip-row">
-          <div class="strip-label"><strong>True sharp row</strong>Hidden ground truth</div>
-          <canvas id="stripTrue" class="strip-canvas" width="64" height="1"></canvas>
-        </div>
-        <div class="strip-row">
-          <div class="strip-label"><strong>Camera saw</strong>Blurred + sensor noise</div>
-          <canvas id="stripObs" class="strip-canvas" width="64" height="1"></canvas>
-        </div>
-        <div class="strip-row">
-          <div class="strip-label"><strong>Sampler's current guess</strong>One live draw from chain</div>
-          <canvas id="stripCur" class="strip-canvas" width="64" height="1"></canvas>
-        </div>
-      </div>
-
-      <div class="plot-wrap">
-        <canvas id="plotCanvas" class="plot-canvas"></canvas>
-        <div class="legend">
-          <span><i class="swatch" style="background:#1e3a5f;border-top:1px dashed #1e3a5f;"></i> True brightness</span>
-          <span><i class="swatch-band"></i> Honest 95% uncertainty range</span>
-          <span><i class="swatch" style="background:rgba(15,118,110,0.3);"></i> Past guesses</span>
-          <span><i class="swatch" id="curLegendSwatch" style="background:#c83e2b;"></i> Current guess</span>
-        </div>
-      </div>
+  <div class="cols">
+    <section class="col exp">
+      <h2>Explicit step (what SP-MYULA does)</h2>
+      <div class="rule">aims with the slope where it starts</div>
+      <p class="cap">One step toward the middle (the tick), before any noise is added</p>
+      <canvas id="bowlE" height="150"></canvas>
+      <p class="cap">Where the 4,000 copies are, against the true posterior (dashed)</p>
+      <canvas id="histE" height="150"></canvas>
+      <p class="cap">One sampled row of the picture (a sharp edge, plus the sampler's uncertainty)</p>
+      <canvas id="stripE" height="28"></canvas>
+      <p class="verdict" id="vE"></p>
     </section>
-
-    <section class="panel">
-      <div class="panel-title">
-        <h2>Why This Happens</h2>
-        <span class="sub" id="modeTag">Preconditioned Explicit (P-ULA)</span>
-      </div>
-
-      <div class="status-box bad" id="statusBox">
-        <strong id="statusTitle">Artificial snow: 13.3&times; inflated variance</strong>
-        <span id="statusBody">Aiming only from the starting slope overshoots at large steps, making the pixel row noisier than reality.</span>
-        <button type="button" class="status-cta" id="btnCure">Switch to Implicit Midpoint (P-IMLA)</button>
-      </div>
-
-      <div class="geom-card">
-        <div class="geom-head">
-          <h3>Single-Step Slope Geometry</h3>
-          <span id="geomSub">Overshoots past 0 to -0.85</span>
-        </div>
-        <canvas id="geomCanvas" class="geom-canvas"></canvas>
-      </div>
-
-      <div class="budget-card">
-        <h3>Why Spread Explodes or Stays Exact (One Sharp Edge Feature)</h3>
-        <p id="budgetDesc">At equilibrium, variance equals carryover from the previous guess plus fresh random noise. True uncertainty sits at the dashed 100% mark.</p>
-        <div class="bar-wrap">
-          <div class="target-line"></div>
-          <div class="target-tag">100% True Spread</div>
-          <div class="bar-track">
-            <div class="bar-mem" id="barMem" style="width:20%"></div>
-            <div class="bar-noise" id="barNoise" style="width:0%"></div>
-            <div class="bar-excess" id="barExcess" style="width:80%"></div>
-          </div>
-        </div>
-        <div class="bar-legend">
-          <span id="barLegendLeft">Carryover + Fresh noise</span>
-          <span id="barLegendRight">Equilibrium: 13.33&times;</span>
-        </div>
-      </div>
-
-      <div class="metrics-row">
-        <div class="metric">
-          <div class="k">Draw-to-draw jitter (pixel std)</div>
-          <div class="v" id="mPixStd">Warming up (0/16)</div>
-          <div class="k" id="mTrueStd">Target: 0.102</div>
-        </div>
-        <div class="metric">
-          <div class="k">Sharp-edge recovery</div>
-          <div class="v" id="mEdgeLag">Fast</div>
-          <div class="k" id="mCond">Blur stiffness (max/min): 259&times;</div>
-        </div>
-      </div>
-
-      <details class="math-note">
-        <summary>Show exact 1D equations from the paper</summary>
-        <p>
-          1D posterior: H = A^T A / &sigma;&sup2; + &lambda; D^T D + &eta; I (&sigma;_blur=2.5, &sigma;=0.01, &lambda;=30, &eta;=0.01, &kappa;=259).<br/>
-          Preconditioned Explicit (P-ULA): r = 1 - &delta;, stationary variance = 1 / (1 - &delta;/2) &rarr; 13.33&times; at &delta;=1.85, blows up at &delta; &ge; 2.<br/>
-          Implicit Midpoint (P-IMLA, Prop. 1): r = (1 - a)/(1 + a) with a = &delta;/2; ((1-a)&sup2; + 4a)/(1+a)&sup2; &equiv; 1 for every &delta; &gt; 0.
-        </p>
-      </details>
+    <section class="col mid">
+      <h2>Implicit midpoint step (P-IMLA)</h2>
+      <div class="rule">aims with the slope halfway to where it lands</div>
+      <p class="cap">One step toward the middle (the tick), before any noise is added</p>
+      <canvas id="bowlM" height="150"></canvas>
+      <p class="cap">Where the 4,000 copies are, against the true posterior (dashed)</p>
+      <canvas id="histM" height="150"></canvas>
+      <p class="cap">One sampled row of the picture (a sharp edge, plus the sampler's uncertainty)</p>
+      <canvas id="stripM" height="28"></canvas>
+      <p class="verdict" id="vM"></p>
     </section>
-  </main>
+  </div>
 
-  <section class="controls">
-    <div class="ctrl-row">
-      <div class="ctrl-block">
-        <span>Row shape:</span>
-        <div class="seg" id="shapeBtns">
-          <button type="button" data-shape="step" class="active">Step Edge</button>
-          <button type="button" data-shape="bars">Two Bars</button>
-          <button type="button" data-shape="slit">Narrow Slit</button>
-        </div>
-      </div>
+  <p class="notice" id="notice"></p>
 
-      <div class="ctrl-block">
-        <span>Sampler:</span>
-        <div class="seg" id="samplerBtns">
-          <button type="button" data-sampler="ula">Plain Explicit (ULA)</button>
-          <button type="button" data-sampler="pula" class="active">Preconditioned Explicit (P-ULA)</button>
-          <button type="button" data-sampler="pimla">Implicit Midpoint (P-IMLA)</button>
-        </div>
-      </div>
+  <details>
+    <summary>Where the bowl comes from, and the two update rules</summary>
+    <p>Blur makes the posterior steep in some directions and nearly flat in others, so a plain sampler has to take steps small enough for the steepest one. The paper first rescales every direction with a preconditioner so that each one looks like the same bowl, the one drawn above, with the true spread at 1. After that, the only question left is how far you step. On this bowl, with fresh Gaussian noise ξ at each step:</p>
+    <div class="eq">
+      explicit:&nbsp;&nbsp; x' = x − δ·x + √(2δ)·ξ &nbsp;&nbsp;&nbsp;→ keeps (1−δ) of x; long-run spread² = 1 / (1 − δ/2), infinite at δ = 2<br>
+      midpoint: x' = x − δ·(x + x')/2 + √(2δ)·ξ → keeps r = (1−δ/2)/(1+δ/2) of x; long-run spread² = 1 for every δ
     </div>
+    <p>For the midpoint rule, the share it keeps (r²) and the fresh noise it adds always sum to exactly the true variance. That's the paper's Theorem 2 (exact on Gaussians at any step size). At δ = 2 it keeps nothing, and every step is a brand-new independent sample. The real imaging problem adds a non-smooth TV term on top, which the paper handles with a proximal step, but the reason the explicit sampler's samples come out too noisy is the one you see here.</p>
+  </details>
 
-    <div class="ctrl-row">
-      <div class="slider-block">
-        <span>Step size &delta;:</span>
-        <input id="deltaSlider" type="range" min="0.10" max="2.40" step="0.05" value="1.85" />
-        <strong id="deltaVal">1.85</strong>
-        <div class="preset-group">
-          <button type="button" class="btn" data-d="0.40">0.4 (Small)</button>
-          <button type="button" class="btn" data-d="1.85">1.85 (Large)</button>
-          <button type="button" class="btn" data-d="2.00">2.0 (Boundary)</button>
-        </div>
-      </div>
-
-      <div class="playback-group">
-        <button type="button" class="btn" id="btnStep">Step 1&times;</button>
-        <button type="button" class="btn primary" id="btnPlay">Pause</button>
-        <button type="button" class="btn" id="btnReset">New Noise</button>
-      </div>
-    </div>
-  </section>
+  <footer>Made for the NeurIPS 2026 reproduction hackathon. I reproduced the paper's Table 4 (2,000 midpoint steps beat 200,000 explicit steps by about 4×): <a href="https://huggingface.co/spaces/ash01825/neurips26-repro-2611.09980">reproduction</a> · <a href="https://huggingface.co/datasets/ash01825/neurips26-rl-jp-imla-2611.09980">RL environment</a> · <a href="https://github.com/ash01825/repro-2611-09980">code</a></footer>
+</div>
 
 <script>
 (() => {
-  const N = 64;
-  const SIGMA_BLUR = 2.5;
-  const SIGMA_NOISE = 0.01;
-  const LAMBDA_SMOOTH = 30.0;
-  const ETA_RIDGE = 0.01;
+  const RED = "#E8590C", GREEN = "#2B59C3", INK = "#15181E", MUTED = "#5B6270", RULE = "#E3E5E8", PAPER = "#FFFFFF";
+  const N = 4000, XMAX = 4.5, BINS = 60;
+  const slider = document.getElementById("d"), dv = document.getElementById("dv");
+  const qd = parseFloat(new URLSearchParams(location.search).get("d"));
+  if (qd > 0) slider.value = qd;
+  let delta = parseFloat(slider.value);
 
-  function fft1d(reIn, imIn, inverse = false) {
-    const re = new Float64Array(reIn);
-    const im = new Float64Array(imIn);
-    const n = re.length;
-    for (let i = 1, j = 0; i < n; i++) {
-      let bit = n >> 1;
-      for (; j & bit; bit >>= 1) j ^= bit;
-      j ^= bit;
-      if (i < j) {
-        [re[i], re[j]] = [re[j], re[i]];
-        [im[i], im[j]] = [im[j], im[i]];
-      }
-    }
-    const sign = inverse ? 1 : -1;
-    for (let len = 2; len <= n; len <<= 1) {
-      const ang = (sign * 2 * Math.PI) / len;
-      const wlenR = Math.cos(ang), wlenI = Math.sin(ang);
-      for (let i = 0; i < n; i += len) {
-        let wR = 1, wI = 0;
-        for (let j = 0; j < len / 2; j++) {
-          const uR = re[i + j], uI = im[i + j];
-          const vR = re[i + j + len / 2] * wR - im[i + j + len / 2] * wI;
-          const vI = re[i + j + len / 2] * wI + im[i + j + len / 2] * wR;
-          re[i + j] = uR + vR;
-          im[i + j] = uI + vI;
-          re[i + j + len / 2] = uR - vR;
-          im[i + j + len / 2] = uI - vI;
-          const nextWR = wR * wlenR - wI * wlenI;
-          wI = wR * wlenI + wI * wlenR;
-          wR = nextWR;
-        }
-      }
-    }
-    if (inverse) {
-      for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
-    }
-    return [re, im];
+  // Gaussian RNG
+  function randn() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  const xe = new Float64Array(N), xm = new Float64Array(N);
+  function restart() { for (let i = 0; i < N; i++) { xe[i] = 3.0; xm[i] = 3.0; } }
+  restart();
+
+  function setupCanvas(c) {
+    const r = window.devicePixelRatio || 1, w = c.clientWidth, h = c.height / (c._r || 1);
+    if (!c._h) c._h = c.height;
+    c.width = w * r; c.height = c._h * r; c._r = r; c.style.height = c._h + "px";
+    const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); return g;
   }
+  const C = {}; ["bowlE", "bowlM", "histE", "histM", "stripE", "stripM"].forEach(id => C[id] = document.getElementById(id));
+  let G = {};
+  function resize() { for (const k in C) G[k] = setupCanvas(C[k]); }
+  window.addEventListener("resize", resize); resize();
 
-  let spare = null;
-  function randn() {
-    if (spare !== null) { const v = spare; spare = null; return v; }
-    let u = 0, v = 0;
-    while (u === 0) u = Math.random();
-    while (v === 0) v = Math.random();
-    const m = Math.sqrt(-2 * Math.log(u));
-    spare = m * Math.sin(2 * Math.PI * v);
-    return m * Math.cos(2 * Math.PI * v);
-  }
+  const keepE = d => 1 - d, keepM = d => (1 - d / 2) / (1 + d / 2);
+  const varE = d => (d < 2 ? 1 / (1 - d / 2) : Infinity);
 
-  // Exact 1D periodic Gaussian blur + smoothness prior eigenvalues
-  const kern = new Float64Array(N);
-  let kSum = 0;
-  for (let i = 0; i < N; i++) {
-    const d = i <= N / 2 ? i : i - N;
-    const val = Math.exp(-(d * d) / (2 * SIGMA_BLUR * SIGMA_BLUR));
-    kern[i] = val;
-    kSum += val;
-  }
-  for (let i = 0; i < N; i++) kern[i] /= kSum;
-  const [A_re, A_im] = fft1d(kern, new Float64Array(N), false);
-  const H_hat = new Float64Array(N);
-  let H_max = 0, H_min = Infinity;
-  for (let k = 0; k < N; k++) {
-    const a2 = A_re[k] * A_re[k] + A_im[k] * A_im[k];
-    const s = Math.sin((Math.PI * k) / N);
-    const dtd = 4 * s * s;
-    const h = a2 / (SIGMA_NOISE * SIGMA_NOISE) + LAMBDA_SMOOTH * dtd + ETA_RIDGE;
-    H_hat[k] = h;
-    if (h > H_max) H_max = h;
-    if (h < H_min) H_min = h;
-  }
-  const KAPPA = H_max / H_min;
-
-  let invSum = 0;
-  for (let k = 0; k < N; k++) invSum += 1.0 / H_hat[k];
-  const TRUE_PIX_STD = Math.sqrt(invSum / N);
-
-  function buildTruth(shapeName) {
-    const x = new Float64Array(N);
-    if (shapeName === "step") {
-      for (let i = 0; i < N; i++) x[i] = (i >= 18 && i < 46) ? 0.88 : 0.14;
-    } else if (shapeName === "bars") {
-      for (let i = 0; i < N; i++) {
-        x[i] = ((i >= 12 && i < 24) || (i >= 38 && i < 50)) ? 0.90 : 0.12;
-      }
-    } else {
-      for (let i = 0; i < N; i++) x[i] = (i >= 28 && i < 36) ? 0.92 : 0.15;
-    }
-    return x;
-  }
-
-  // Start on P-ULA @ 1.85 so visitors immediately see the artificial snow problem
-  let shape = "step";
-  let sampler = "pula";
-  let delta = 1.85;
-  let playing = true;
-  let stepNum = 0;
-
-  let xTrue = new Float64Array(N);
-  let yObs = new Float64Array(N);
-  let mu_re = new Float64Array(N);
-  let mu_im = new Float64Array(N);
-  let xhat_re = new Float64Array(N);
-  let xhat_im = new Float64Array(N);
-  let xCur = new Float64Array(N);
-  let ghosts = [];
-  let sumX = new Float64Array(N);
-  let sumX2 = new Float64Array(N);
-  let statCount = 0;
-
-  function makeObservation() {
-    xTrue = buildTruth(shape);
-    const [xt_re, xt_im] = fft1d(xTrue, new Float64Array(N), false);
-    const b_re = new Float64Array(N), b_im = new Float64Array(N);
-    for (let k = 0; k < N; k++) {
-      b_re[k] = A_re[k] * xt_re[k] - A_im[k] * xt_im[k];
-      b_im[k] = A_re[k] * xt_im[k] + A_im[k] * xt_re[k];
-    }
-    const [yClean] = fft1d(b_re, b_im, true);
-    for (let i = 0; i < N; i++) yObs[i] = yClean[i] + SIGMA_NOISE * randn();
-
-    const [y_re, y_im] = fft1d(yObs, new Float64Array(N), false);
-    for (let k = 0; k < N; k++) {
-      const hd_re = (A_re[k] * y_re[k] + A_im[k] * y_im[k]) / (SIGMA_NOISE * SIGMA_NOISE);
-      const hd_im = (A_re[k] * y_im[k] - A_im[k] * y_re[k]) / (SIGMA_NOISE * SIGMA_NOISE);
-      mu_re[k] = hd_re / H_hat[k];
-      mu_im[k] = hd_im / H_hat[k];
-    }
-    resetChain();
-  }
-
-  function resetChain() {
-    const [y_re, y_im] = fft1d(yObs, new Float64Array(N), false);
-    xhat_re = new Float64Array(y_re);
-    xhat_im = new Float64Array(y_im);
-    xCur = new Float64Array(yObs);
-    ghosts = [];
-    sumX = new Float64Array(N);
-    sumX2 = new Float64Array(N);
-    statCount = 0;
-    stepNum = 0;
-  }
-
-  function stepSampler() {
-    stepNum++;
-    const xi_re = new Float64Array(N);
-    const xi_im = new Float64Array(N);
-    xi_re[0] = Math.sqrt(N) * randn();
-    xi_re[N / 2] = Math.sqrt(N) * randn();
-    for (let k = 1; k < N / 2; k++) {
-      const zr = Math.sqrt(N / 2) * randn();
-      const zi = Math.sqrt(N / 2) * randn();
-      xi_re[k] = zr; xi_im[k] = zi;
-      xi_re[N - k] = zr; xi_im[N - k] = -zi;
-    }
-
-    for (let k = 0; k < N; k++) {
-      const h = H_hat[k];
-      const d_re = xhat_re[k] - mu_re[k];
-      const d_im = xhat_im[k] - mu_im[k];
-      let r, nScale;
-
-      if (sampler === "ula") {
-        const dt = delta / H_max;
-        r = 1.0 - dt * h;
-        nScale = Math.sqrt(2.0 * dt);
-      } else if (sampler === "pula") {
-        r = 1.0 - delta;
-        nScale = Math.sqrt((2.0 * delta) / h);
-      } else {
-        const a = 0.5 * delta;
-        r = (1.0 - a) / (1.0 + a);
-        nScale = (2.0 * Math.sqrt(a)) / ((1.0 + a) * Math.sqrt(h));
-      }
-
-      let nr = mu_re[k] + r * d_re + nScale * xi_re[k];
-      let ni = mu_im[k] + r * d_im + nScale * xi_im[k];
-      const cap = 500.0 * Math.sqrt(N);
-      if (!Number.isFinite(nr) || Math.abs(nr) > cap) nr = Math.sign(nr || 1) * cap;
-      if (!Number.isFinite(ni) || Math.abs(ni) > cap) ni = Math.sign(ni || 1) * cap;
-      xhat_re[k] = nr;
-      xhat_im[k] = ni;
-    }
-
-    const [spatial] = fft1d(xhat_re, xhat_im, true);
-    xCur = spatial;
-    ghosts.push(new Float64Array(spatial));
-    if (ghosts.length > 14) ghosts.shift();
-
-    if (stepNum > 10) {
-      statCount++;
-      for (let i = 0; i < N; i++) {
-        sumX[i] += spatial[i];
-        sumX2[i] += spatial[i] * spatial[i];
-      }
-    }
-  }
-
-  function drawStrip(canvas, arr) {
-    const ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(N, 1);
+  function step() {
+    const se = Math.sqrt(2 * delta), ke = keepE(delta), km = keepM(delta), sm = Math.sqrt(2 * delta) / (1 + delta / 2);
     for (let i = 0; i < N; i++) {
-      const v = Math.max(0, Math.min(255, Math.round(arr[i] * 255)));
-      const idx = i * 4;
-      img.data[idx] = v;
-      img.data[idx + 1] = v;
-      img.data[idx + 2] = v;
-      img.data[idx + 3] = 255;
+      let a = ke * xe[i] + se * randn();
+      if (!isFinite(a) || Math.abs(a) > 1e6) a = Math.sign(a || 1) * 1e6;
+      xe[i] = a;
+      xm[i] = km * xm[i] + sm * randn();
     }
-    ctx.putImageData(img, 0, 0);
   }
 
-  const plotCanvas = document.getElementById("plotCanvas");
-  function drawPlot() {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = plotCanvas.getBoundingClientRect();
-    const w = Math.max(300, Math.floor(rect.width * dpr));
-    const h = Math.max(190, Math.floor(rect.height * dpr));
-    if (plotCanvas.width !== w || plotCanvas.height !== h) {
-      plotCanvas.width = w;
-      plotCanvas.height = h;
-    }
-    const ctx = plotCanvas.getContext("2d");
-    ctx.clearRect(0, 0, w, h);
+  // ---- drawing helpers
+  function line(g, pts, col, w, dash) { g.save(); g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); }
+  function dot(g, x, y, r, col, fill) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = col; g.fill(); } else { g.strokeStyle = col; g.lineWidth = 2; g.fillStyle = PAPER; g.fill(); g.stroke(); } }
+  function label(g, s, x, y, col, align, size, italic) { g.fillStyle = col; g.font = `${size || 14}px "IBM Plex Sans", Helvetica, sans-serif`; g.textAlign = align || "center"; g.fillText(s, x, y); }
 
-    const padL = 34 * dpr, padR = 10 * dpr, padT = 14 * dpr, padB = 22 * dpr;
-    const pw = w - padL - padR;
-    const ph = h - padT - padB;
-    const yMin = -0.35, yMax = 1.35;
-    const toX = (i) => padL + (i / (N - 1)) * pw;
-    const toY = (v) => padT + ((yMax - Math.max(yMin, Math.min(yMax, v))) / (yMax - yMin)) * ph;
-
-    ctx.strokeStyle = "#e5e0d6";
-    ctx.lineWidth = 1 * dpr;
-    ctx.font = `${10 * dpr}px system-ui, sans-serif`;
-    ctx.fillStyle = "#5a6270";
-    for (const yv of [0.0, 0.5, 1.0]) {
-      const py = toY(yv);
-      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
-      ctx.fillText(yv.toFixed(1), 4 * dpr, py + 3 * dpr);
-    }
-    ctx.fillText("pixel 0", padL, h - 6 * dpr);
-    ctx.fillText("pixel 63", w - padR - 42 * dpr, h - 6 * dpr);
-
-    const [muSpatial] = fft1d(mu_re, mu_im, true);
-    ctx.fillStyle = "rgba(30, 58, 95, 0.12)";
-    ctx.beginPath();
-    for (let i = 0; i < N; i++) {
-      const px = toX(i), py = toY(muSpatial[i] + 2 * TRUE_PIX_STD);
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    for (let i = N - 1; i >= 0; i--) {
-      ctx.lineTo(toX(i), toY(muSpatial[i] - 2 * TRUE_PIX_STD));
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.save();
-    ctx.setLineDash([5 * dpr, 4 * dpr]);
-    ctx.strokeStyle = "#1e3a5f";
-    ctx.lineWidth = 1.6 * dpr;
-    ctx.beginPath();
-    for (let i = 0; i < N; i++) {
-      const px = toX(i), py = toY(xTrue[i]);
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    const lineCol = sampler === "pula" ? "200, 62, 43" : (sampler === "ula" ? "180, 83, 9" : "15, 118, 110");
-    for (let g = 0; g < ghosts.length - 1; g++) {
-      const alpha = 0.08 + 0.16 * (g / ghosts.length);
-      ctx.strokeStyle = `rgba(${lineCol}, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = 1.1 * dpr;
-      ctx.beginPath();
-      for (let i = 0; i < N; i++) {
-        const px = toX(i), py = toY(ghosts[g][i]);
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = `rgb(${lineCol})`;
-    ctx.lineWidth = 2.2 * dpr;
-    ctx.beginPath();
-    for (let i = 0; i < N; i++) {
-      const px = toX(i), py = toY(xCur[i]);
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
-
-  const geomCanvas = document.getElementById("geomCanvas");
-  function drawGeometry() {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = geomCanvas.getBoundingClientRect();
-    const w = Math.max(240, Math.floor(rect.width * dpr));
-    const h = Math.max(96, Math.floor(rect.height * dpr));
-    if (geomCanvas.width !== w || geomCanvas.height !== h) {
-      geomCanvas.width = w;
-      geomCanvas.height = h;
-    }
-    const ctx = geomCanvas.getContext("2d");
-    ctx.clearRect(0, 0, w, h);
-
-    // 1D error parabola E(e) = 0.5 * e^2 across e in [-1.6, +1.6]
-    const padX = 18 * dpr, padT = 14 * dpr, padB = 20 * dpr;
-    const pw = w - 2 * padX, ph = h - padT - padB;
-    const eSpan = 1.65;
-    const toX = (e) => padX + ((Math.max(-eSpan, Math.min(eSpan, e)) + eSpan) / (2 * eSpan)) * pw;
-    const toY = (val) => padT + (1.0 - Math.min(1.45, val) / 1.45) * ph;
-
-    // Bowl curve
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 2 * dpr;
-    ctx.beginPath();
-    for (let i = 0; i <= 80; i++) {
-      const e = -eSpan + (2 * eSpan * i) / 80;
-      const px = toX(e), py = toY(0.5 * e * e);
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-
-    // True minimum line at e = 0
-    ctx.save();
-    ctx.setLineDash([3 * dpr, 3 * dpr]);
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 1 * dpr;
-    ctx.beginPath();
-    ctx.moveTo(toX(0), padT - 4 * dpr);
-    ctx.lineTo(toX(0), h - padB + 4 * dpr);
-    ctx.stroke();
-    ctx.restore();
-
-    const e0 = 1.0;
-    let eNext, eMid = null, col, subText;
-    if (sampler === "ula") {
-      const rate = delta * (H_hat[10] / H_max);
-      eNext = e0 * (1.0 - rate);
-      col = "#b45309";
-      subText = `Starts at +1.00, creeps to +${eNext.toFixed(3)} (stalled)`;
-    } else if (sampler === "pula") {
-      eNext = 1.0 - delta;
-      col = "#c83e2b";
-      if (delta >= 2.0) {
-        subText = `Starts at +1.00, shoots to ${eNext.toFixed(2)} (farther than start!)`;
-      } else if (delta > 1.0) {
-        subText = `Aims at start slope -> overshoots 0 to ${eNext.toFixed(2)}`;
-      } else {
-        subText = `Starts at +1.00, lands at +${eNext.toFixed(2)}`;
-      }
+  function drawBowl(g, c, keep, col, midpoint) {
+    const W = c.clientWidth, H = c._h; g.clearRect(0, 0, W, H);
+    const R = 2.2, sx = x => W / 2 + x / R * (W / 2 - 18), sy = y => H - 30 - y * (H - 40) / (0.5 * R * R);
+    const pts = []; for (let x = -R; x <= R + 1e-9; x += 0.05) pts.push([sx(x), sy(0.5 * x * x)]);
+    line(g, pts, RULE, 2);
+    line(g, [[sx(0), sy(0) + 4], [sx(0), sy(0) + 10]], MUTED, 1);
+    const x0 = 1.0, x1 = keep * x0;
+    // slope used
+    const xs = midpoint ? (x0 + x1) / 2 : x0, ys = 0.5 * xs * xs, L = 0.75;
+    line(g, [[sx(xs - L), sy(ys - xs * L)], [sx(xs + L), sy(ys + xs * L)]], col, 1.3, [4, 4]);
+    // jump arc
+    const off = Math.abs(x1) > R, x1c = Math.max(-R, Math.min(R, x1));
+    const ax = sx(x0), ay = sy(0.5) - 4, bx = sx(x1c), by = sy(0.5 * x1c * x1c) - 4;
+    g.save(); g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ax, ay);
+    g.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - 38, bx, by); g.stroke(); g.restore();
+    dot(g, sx(x0), sy(0.5), 5, INK, false);
+    if (midpoint) {
+      dot(g, sx(xs), sy(ys), 3.2, col, true);
+      label(g, "slope taken here", sx(xs), sy(ys) + 20, col, "center", 13, true);
+      label(g, "start", sx(x0) + 12, sy(0.5) + 4, MUTED, "left", 13, true);
     } else {
-      const a = 0.5 * delta;
-      eNext = (1.0 - a) / (1.0 + a);
-      eMid = 0.5 * (e0 + eNext);
-      col = "#0f766e";
-      subText = Math.abs(delta - 2.0) < 0.06
-        ? "Midpoint at +0.50 -> lands right on 0.00 (1-step exact)"
-        : `Midpoint at +${eMid.toFixed(2)} -> lands at ${eNext >= 0 ? "+" : ""}${eNext.toFixed(2)} (no overshoot)`;
+      label(g, "start, slope taken here", sx(x0) + 12, sy(0.5) + 4, col, "left", 13, true);
     }
-    document.getElementById("geomSub").textContent = subText;
-
-    const xStart = toX(e0), yStart = toY(0.5 * e0 * e0);
-    const xEnd = toX(eNext), yEnd = toY(0.5 * Math.min(1.6, Math.abs(eNext)) ** 2);
-
-    // Curved jump arc
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2.2 * dpr;
-    ctx.beginPath();
-    ctx.moveTo(xStart, yStart);
-    ctx.quadraticCurveTo(0.5 * (xStart + xEnd), Math.min(yStart, yEnd) - 18 * dpr, xEnd, yEnd);
-    ctx.stroke();
-
-    // Start dot (+1)
-    ctx.fillStyle = "#1e3a5f";
-    ctx.beginPath(); ctx.arc(xStart, yStart, 4 * dpr, 0, Math.PI * 2); ctx.fill();
-
-    // Midpoint gold dot for P-IMLA
-    if (eMid !== null) {
-      const xm = toX(eMid), ym = toY(0.5 * eMid * eMid);
-      ctx.fillStyle = "#d97706";
-      ctx.beginPath(); ctx.arc(xm, ym, 4.3 * dpr, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#92400e";
-      ctx.font = `600 ${9.5 * dpr}px system-ui, sans-serif`;
-      ctx.fillText("midpoint", xm - 18 * dpr, ym - 7 * dpr);
-    }
-
-    // End dot
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(xEnd, yEnd, 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
-
-    // Labels
-    ctx.fillStyle = "#5a6270";
-    ctx.font = `${9.5 * dpr}px system-ui, sans-serif`;
-    ctx.fillText("target (0)", toX(0) - 20 * dpr, h - 5 * dpr);
-    ctx.fillText("start (+1)", xStart - 22 * dpr, h - 5 * dpr);
+    if (!off) dot(g, bx, by, 5, col, true);
+    const where = off ? "lands off the chart" : (Math.abs(x1) > x0 + 1e-9 ? "lands further out than it started" : (x1 < 0 ? "overshoots past the middle" : "lands short of the middle"));
+    const wy = Math.min(ay, by) - 46;
+    label(g, where, (ax + bx) / 2, Math.max(14, wy), col, "center", 14, false);
   }
 
-  function updateSidebar() {
-    document.getElementById("stepCounter").textContent = `Step ${stepNum}`;
-    document.getElementById("deltaVal").textContent = delta.toFixed(2);
-    document.getElementById("mCond").textContent = `Blur stiffness (max/min): ${Math.round(KAPPA)}×`;
-    document.getElementById("mTrueStd").textContent = `Target: ${TRUE_PIX_STD.toFixed(3)}`;
+  function drawHist(g, c, xs, col, v) {
+    const W = c.clientWidth, H = c._h; g.clearRect(0, 0, W, H);
+    const counts = new Array(BINS).fill(0), bw = 2 * XMAX / BINS; let out = 0;
+    for (let i = 0; i < N; i++) { const b = Math.floor((xs[i] + XMAX) / bw); if (b >= 0 && b < BINS) counts[b]++; else out++; }
+    const peak = 1 / Math.sqrt(2 * Math.PI), top = peak * 1.25;
+    const sx = x => 8 + (x + XMAX) / (2 * XMAX) * (W - 16), sy = p => H - 18 - p / top * (H - 30);
+    g.fillStyle = col; g.globalAlpha = 0.28;
+    for (let b = 0; b < BINS; b++) { const dens = counts[b] / (N * bw); const x = sx(-XMAX + b * bw); g.fillRect(x + 0.5, sy(Math.min(dens, top)), sx(-XMAX + (b + 1) * bw) - x - 1, sy(0) - sy(Math.min(dens, top))); }
+    g.globalAlpha = 1;
+    line(g, [[8, sy(0)], [W - 8, sy(0)]], RULE, 1);
+    const pts = []; for (let x = -XMAX; x <= XMAX; x += 0.05) pts.push([sx(x), sy(Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI))]);
+    line(g, pts, INK, 1.6, [5, 4]);
+    label(g, "−3", sx(-3), H - 3, MUTED, "center", 12); label(g, "0", sx(0), H - 3, MUTED, "center", 12); label(g, "+3", sx(3), H - 3, MUTED, "center", 12);
+    // measured spread
+    let s = 0, s2 = 0; for (let i = 0; i < N; i++) { s += xs[i]; s2 += xs[i] * xs[i]; }
+    const sd = Math.sqrt(Math.max(s2 / N - (s / N) ** 2, 0));
+    const txt = out > N * 0.5 ? "most copies have left the chart" : `measured spread ${sd >= 100 ? sd.toExponential(1) : sd.toFixed(2)} (true: 1.00)`;
+    label(g, txt, W - 10, 16, sd > 1.15 || out > N * 0.5 ? RED : INK, "right", 14.5);
+    return sd;
+  }
 
-    if (statCount < 6) {
-      document.getElementById("mPixStd").textContent = `Warming up (${stepNum}/16)`;
+  const truth = Array.from({ length: 64 }, (_, i) => (i >= 20 && i < 44 ? 0.82 : 0.18));
+  function drawStrip(g, c, xs, frame) {
+    const W = c.clientWidth, H = c._h; g.clearRect(0, 0, W, H);
+    const pw = W / 64;
+    for (let i = 0; i < 64; i++) {
+      let x = xs[(i * 53 + 7) % N]; if (!isFinite(x)) x = 50; const v = truth[i] + 0.09 * Math.max(-50, Math.min(50, x));
+      const k = Math.round(255 * Math.max(0, Math.min(1, v)));
+      g.fillStyle = `rgb(${k},${k},${k})`; g.fillRect(i * pw, 0, Math.ceil(pw), H);
+    }
+  }
+
+  function pct(x) { const v = 100 * x; return (v > 0 && v < 1 ? v.toFixed(1) : Math.round(v)) + "%"; }
+  function updateText() {
+    const d = delta, ke = keepE(d), km = keepM(d), v = varE(d);
+    dv.textContent = "δ = " + d.toFixed(2);
+    document.querySelectorAll("#presets button").forEach(b => b.classList.toggle("on", Math.abs(parseFloat(b.dataset.v) - d) < 0.005));
+    let e;
+    if (d < 2) {
+      const carry = ke * ke * v, noise = 2 * d;
+      e = `Keeps ${pct(ke * ke)} of its old spread² and adds noise worth ${pct(2 * d)} of the true spread². Those only balance when the spread settles at <b>${Math.sqrt(v).toFixed(2)}× the true value</b> (${pct(carry)} + ${pct(noise)} = ${pct(v)}).`;
     } else {
-      let s = 0;
-      for (let i = 0; i < N; i++) {
-        const m = sumX[i] / statCount;
-        const v = Math.max(0, sumX2[i] / statCount - m * m);
-        s += Math.sqrt(v);
-      }
-      const empStd = s / N;
-      document.getElementById("mPixStd").textContent = empStd > 99 ? ">99 (Blown up)" : empStd.toFixed(3);
+      e = `Each step lands at least as far from the middle as it started, and noise piles on top. <b>The chain never settles</b>: its spread grows without limit.`;
     }
-
-    const statusBox = document.getElementById("statusBox");
-    const statusTitle = document.getElementById("statusTitle");
-    const statusBody = document.getElementById("statusBody");
-    const btnCure = document.getElementById("btnCure");
-    const modeTag = document.getElementById("modeTag");
-    const curSwatch = document.getElementById("curLegendSwatch");
-
-    const barMem = document.getElementById("barMem");
-    const barNoise = document.getElementById("barNoise");
-    const barExcess = document.getElementById("barExcess");
-    const barLeft = document.getElementById("barLegendLeft");
-    const barRight = document.getElementById("barLegendRight");
-
-    const SCALE = 0.2; // 100% True Spread sits at 20% track width; track covers 0% -> 500%
-    barMem.classList.remove("frozen");
-
-    if (sampler === "ula") {
-      modeTag.textContent = "Plain Explicit (ULA)";
-      curSwatch.style.background = "#b45309";
-      btnCure.style.display = "inline-block";
-      const ratioEdge = H_hat[10] / H_max;
-      const movePct = delta * ratioEdge * 100;
-      const rEdge = 1.0 - delta * ratioEdge;
-      const vrEdge = (delta * ratioEdge) < 2.0 ? 1.0 / (1.0 - 0.5 * delta * ratioEdge) : Infinity;
-      const carryPct = (rEdge * rEdge) * vrEdge * 100;
-      const noisePct = 2.0 * delta * ratioEdge * 100;
-      barMem.classList.add("frozen");
-      barMem.style.width = `${Math.min(20, carryPct * SCALE)}%`;
-      barNoise.style.width = `${Math.min(20, noisePct * SCALE)}%`;
-      barExcess.style.width = "0%";
-      barLeft.textContent = `Frozen (${carryPct.toFixed(1)}% old guess + ${noisePct.toFixed(1)}% new)`;
-      barRight.textContent = delta >= 2.0 ? "Average brightness unstable" : "Edge feature stalled";
-      document.getElementById("mEdgeLag").textContent = delta >= 2.0 ? "Unstable (avg)" : `Stalled (${movePct.toFixed(2)}%/step)`;
-      statusBox.className = "status-box warn";
-      if (delta >= 2.0) {
-        statusTitle.textContent = "Stability ceiling hit on average brightness";
-        statusBody.textContent = "Above δ = 2.0, the smoothest average-brightness frequencies destabilize first.";
-      } else {
-        statusTitle.textContent = "Trapped by the sharpest curvature";
-        statusBody.textContent = `With ${Math.round(KAPPA)}× stiffness across frequencies, safe steps only move sharp edges ${movePct.toFixed(2)}% per step, so edges stay blurry.`;
-      }
-    } else if (sampler === "pula") {
-      modeTag.textContent = "Preconditioned Explicit (P-ULA)";
-      curSwatch.style.background = "#c83e2b";
-      btnCure.style.display = "inline-block";
-      document.getElementById("mEdgeLag").textContent = delta >= 2.0 ? "Exploded" : "Fast";
-      if (delta >= 2.0) {
-        barMem.style.width = "20%";
-        barNoise.style.width = "0%";
-        barExcess.style.width = "80%";
-        barLeft.textContent = "Carryover + Noise diverges past 500%";
-        barRight.textContent = "Equilibrium: ∞ (Exploded)";
-        statusBox.className = "status-box bad";
-        statusTitle.textContent = "Overshoot blows up past δ = 2.0";
-        statusBody.textContent = "Every step shoots farther past the target than where it started, turning the pixel row into static.";
-      } else {
-        const vr = 1.0 / (1.0 - 0.5 * delta);
-        const r = 1.0 - delta;
-        const carryPct = (r * r * vr) * 100;
-        const noisePct = (2.0 * delta) * 100;
-        const eqPct = vr * 100;
-        const baseCarry = Math.min(100, carryPct);
-        const baseNoise = Math.max(0, 100 - baseCarry);
-        const excess = Math.max(0, eqPct - 100);
-        barMem.style.width = `${baseCarry * SCALE}%`;
-        barNoise.style.width = `${baseNoise * SCALE}%`;
-        barExcess.style.width = `${Math.min(80, excess * SCALE)}%`;
-        barLeft.textContent = `Carryover (${carryPct.toFixed(0)}%) + Noise (${noisePct.toFixed(0)}%) = ${eqPct.toFixed(0)}%`;
-        barRight.textContent = `Equilibrium: ${vr.toFixed(2)}×`;
-        statusBox.className = vr > 1.6 ? "status-box bad" : "status-box warn";
-        statusTitle.textContent = vr > 1.6 ? `Artificial snow: ${vr.toFixed(1)}× inflated variance` : "Mild overshoot inflation";
-        statusBody.textContent = "Aiming only from the starting slope overshoots at large steps, making the pixel row noisier than reality.";
-      }
-    } else {
-      modeTag.textContent = "Implicit Midpoint (P-IMLA)";
-      curSwatch.style.background = "#0f766e";
-      btnCure.style.display = "none";
-      const a = 0.5 * delta;
-      const r = (1.0 - a) / (1.0 + a);
-      const memPct = r * r * 100;
-      const noisePct = (4.0 * a) / ((1.0 + a) * (1.0 + a)) * 100;
-      barMem.style.width = `${memPct * SCALE}%`;
-      barNoise.style.width = `${noisePct * SCALE}%`;
-      barExcess.style.width = "0%";
-      barLeft.textContent = `Carryover (${memPct.toFixed(0)}%) + Noise (${noisePct.toFixed(0)}%) = 100%`;
-      barRight.textContent = "Equilibrium: 1.00× (Exact)";
-      document.getElementById("mEdgeLag").textContent = Math.abs(delta - 2.0) < 0.06 ? "1-step exact!" : "Fast & crisp";
-      statusBox.className = "status-box";
-      if (Math.abs(delta - 2.0) < 0.06) {
-        statusTitle.textContent = "Exact independent draws at δ = 2.0";
-        statusBody.textContent = "At δ = 2.0, carryover from the previous guess drops to 0% and fresh noise fills 100%—every step is a brand-new exact sample.";
-      } else {
-        statusTitle.textContent = "Sharp edges with zero extra noise";
-        statusBody.textContent = "Evaluating the slope at the midpoint cancels overshoot: carryover and fresh noise always sum to 100% at any step size.";
-      }
-    }
+    const mcarry = km * km, mnoise = 2 * d / ((1 + d / 2) ** 2);
+    const m = `Keeps ${pct(mcarry)} of its old spread² and adds noise worth ${pct(mnoise)}. <b>That sums to 100% at every step size</b>, so the spread settles exactly at the true value.` + (Math.abs(d - 2) < 0.005 ? " At δ = 2 it keeps nothing: every step is a fresh, independent sample." : "");
+    document.getElementById("vE").innerHTML = e;
+    document.getElementById("vM").innerHTML = m;
+    let n;
+    if (d < 0.5) n = "With small steps the two samplers behave almost the same, and both are slow: the copies take many steps to spread out from where they started. To go fast you want big steps.";
+    else if (d < 1.5) n = "At medium steps both histograms still look about right, but the explicit one is already a little too wide. Its error grows with δ. The midpoint one has no such error on this bowl.";
+    else if (d < 2) n = "This is roughly where SP-MYULA's error comes from on the real image. The paper reports its pixel spread at 5.59 against about 1–2 for a correct sampler, and I measured 5.587. The extra noise isn't uncertainty in the image. It's left over from the step.";
+    else n = "Past δ = 2 the explicit sampler is unstable. In practice this forces it to take tiny steps, which is why SP-MYULA needs 200,000 of them. The midpoint sampler is still exact here and already mixed, which is why 2,000 steps are enough.";
+    document.getElementById("notice").textContent = n;
   }
 
-  function selectSampler(nextSampler) {
-    sampler = nextSampler;
-    document.querySelectorAll("#samplerBtns button").forEach((x) => x.classList.toggle("active", x.dataset.sampler === nextSampler));
-    resetChain();
-    if (!playing) stepSampler();
-    render();
+  slider.addEventListener("input", () => { delta = parseFloat(slider.value); updateText(); });
+  document.getElementById("presets").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; slider.value = b.dataset.v; delta = parseFloat(b.dataset.v); updateText(); });
+  document.getElementById("restart").addEventListener("click", restart);
+
+  let frame = 0;
+  function loop() {
+    step(); frame++;
+    drawBowl(G.bowlE, C.bowlE, keepE(delta), RED, false);
+    drawBowl(G.bowlM, C.bowlM, keepM(delta), GREEN, true);
+    drawHist(G.histE, C.histE, xe, RED);
+    drawHist(G.histM, C.histM, xm, GREEN);
+    if (frame % 3 === 1) { drawStrip(G.stripE, C.stripE, xe, frame); drawStrip(G.stripM, C.stripM, xm, frame); }
+    requestAnimationFrame(loop);
   }
-
-  function render() {
-    drawStrip(document.getElementById("stripTrue"), xTrue);
-    drawStrip(document.getElementById("stripObs"), yObs);
-    drawStrip(document.getElementById("stripCur"), xCur);
-    drawPlot();
-    drawGeometry();
-    updateSidebar();
-  }
-
-  document.getElementById("shapeBtns").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-shape]");
-    if (!b) return;
-    shape = b.dataset.shape;
-    document.querySelectorAll("#shapeBtns button").forEach((x) => x.classList.toggle("active", x === b));
-    makeObservation();
-    render();
-  });
-
-  document.getElementById("samplerBtns").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-sampler]");
-    if (!b) return;
-    selectSampler(b.dataset.sampler);
-  });
-
-  document.getElementById("btnCure").addEventListener("click", () => {
-    selectSampler("pimla");
-  });
-
-  const deltaSlider = document.getElementById("deltaSlider");
-  deltaSlider.addEventListener("input", () => {
-    delta = parseFloat(deltaSlider.value);
-    resetChain();
-    render();
-  });
-
-  document.querySelectorAll("button[data-d]").forEach((b) => {
-    b.addEventListener("click", () => {
-      delta = parseFloat(b.dataset.d);
-      deltaSlider.value = delta.toFixed(2);
-      resetChain();
-      render();
-    });
-  });
-
-  document.getElementById("btnStep").addEventListener("click", () => {
-    playing = false;
-    document.getElementById("btnPlay").textContent = "Play";
-    stepSampler();
-    render();
-  });
-
-  document.getElementById("btnPlay").addEventListener("click", () => {
-    playing = !playing;
-    document.getElementById("btnPlay").textContent = playing ? "Pause" : "Play";
-  });
-
-  document.getElementById("btnReset").addEventListener("click", () => {
-    makeObservation();
-    render();
-  });
-
-  makeObservation();
-  render();
-
-  let lastT = 0;
-  function tick(t) {
-    if (playing && t - lastT > 110) {
-      lastT = t;
-      stepSampler();
-      render();
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
+  updateText(); loop();
 })();
 </script>
 </body>

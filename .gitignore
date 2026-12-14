@@ -5,3 +5,4 @@ __pycache__/
 *.npz
 !harbor_env/tasks/**/tests/ref_data.npz
 /tmp/
+harbor_env/controls/run.out
